@@ -121,8 +121,9 @@ def move_params(name, sub, k):
     elif name in ("detail", "detail-far"):
         # punch-in on a detail: the subject (detail) or the opposite side of the frame (detail-far); a hard cut to it
         # feels like a second camera on the same drawing
-        tx, ty = (sxv, syv) if name == "detail" else (1 - sxv, 0.5 + (0.5 - syv) * 0.5)
-        z, sx, sy, f = [1.55, 1.64], [-0.012, 0.012] if k % 2 else [0.012, -0.012], [0, 0], 0.6
+        # the depth centroid of a person sits at the waist: aim higher so the punch-in keeps the face/hands
+        tx, ty = (sxv, max(0.28, syv - 0.16)) if name == "detail" else (1 - sxv, 0.5 + (0.5 - syv) * 0.5)
+        z, sx, sy, f = [1.45, 1.54], [-0.012, 0.012] if k % 2 else [0.012, -0.012], [0, 0], 0.6
         cx, cy = [tx, tx + (0.015 if k % 2 else -0.015)], [ty, ty]
     elif name == "reveal-zoom":
         z, sx, sy, f = [1.12, 1.45], [-0.01, 0.01], [0.008, -0.006], 0.7
