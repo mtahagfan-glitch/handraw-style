@@ -69,6 +69,17 @@ for k in range(1, len(sc)):
             if c != last: break
     put(L[c], t + 0.02 if c in ('boom', 'kick', 'net') else t - {'crowd': 0.5, 'chant': 0.5, 'swish': 0.35}.get(c, 0.1))
     last = c; used[c] = used.get(c, 0) + 1
+# every full-card motion-graphic beat gets a soft whoosh into it (the ear changes with the eye)
+cut_t = [cuts[k] for k in range(1, len(sc))]
+for g in EP.get('graphics', []):
+    if g['tpl'] not in ('kinetic', 'board', 'chart', 'stat', 'dots', 'quote', 'timeline') or 'swish' not in L: continue
+    s0 = cuts[g['scene'] - 1]
+    if 'word' in g:
+        hits = [w['start'] for w in a['words'] if s0 - 0.1 <= w['start'] < cuts[g['scene']] and g['word'] in w['text']]
+        t = (hits[min(g.get('nth', 1), len(hits)) - 1] - g.get('lead', 0.15)) if hits else s0 + float(g.get('at', 0))
+    else: t = s0 + float(g.get('at', 0))
+    if any(abs(t - c) < 0.5 for c in cut_t): continue      # a cut SFX is already there
+    put(L['swish'] * 0.7, t - 0.3); used['beat'] = used.get('beat', 0) + 1
 print('sfx', used)
 x = (np.clip(buf, -1, 1) * 32767).astype('<i2')
 w = wave.open(f'{W}/sfx.wav', 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(np.repeat(x, 2).tobytes()); w.close()

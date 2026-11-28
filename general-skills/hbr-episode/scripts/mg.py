@@ -214,7 +214,7 @@ elif a.tpl == 'kinetic':
     img = ''
     if P.get('img'):
         img = (f'<img id="obj" src="assets/obj.png" style="position:absolute;left:50%;top:{P.get("img_y",.62)*H}px;height:{P.get("img_h",.34)*H}px;'
-               f'transform:translate(-50%,-50%);filter:grayscale(1) contrast(1.15) drop-shadow({18*u}px {26*u}px {22*u}px rgba(0,0,0,.45))"/>')
+               f'transform:translate(-50%,-50%);{'mix-blend-mode:multiply;' if light else ''}filter:grayscale(1) contrast(1.15) drop-shadow({18*u}px {26*u}px {22*u}px rgba(0,0,0,.45))"/>')
     arrow = ''
     if P.get('arrow'):
         ax, ay = P.get('arrow_from', [.18, .48]); bx, by = P.get('arrow_to', [.36, .58])

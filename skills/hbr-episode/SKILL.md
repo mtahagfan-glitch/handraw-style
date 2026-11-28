@@ -48,9 +48,13 @@ The owner records the narration (their own voice is the channel's voice) and sen
 
 ## 3. Picture
 
+Eye rhythm first: [references/rhythm.md](references/rhythm.md). No drawing drifts on screen for long; cuts inside a
+scene (wide → punch-in → move → far detail), kinetic beats on the key words, cut-out objects, overlays and Flow shots
+keep the eye fed.
+
 ```sh
 export WORK=$PWD/parallax_real
-python3 "$SK/scripts/pipeline.py" plan            # shots.json: one camera move per ~6.5 s
+python3 "$SK/scripts/pipeline.py" plan            # shots.json: a new framing every SHOT s (3.5 long, 2.5 shorts)
 python3 "$SK/scripts/pipeline.py" render          # one HyperFrames render per scene, resumable
 ```
 Rendering is ~2 frames/s on CPU (an 18-min episode ≈ 4 h). Run it in the background; a 2-hour limit kills it,
@@ -71,6 +75,7 @@ lands mid-sentence.
   Overlay: `ffmpeg -i video/NN.mp4 -c:v libvpx-vp9 -i tag.webm -filter_complex "[0][1]overlay=enable='between(t,1,5)'" ...`
   (keep the scene's exact frame count).
 
+Render every planned graphic: `python3 "$SK/scripts/mg_all.py"` (entries anchored to a spoken word with `"word"`).
 Put it together per scene: `WORK=$PWD/parallax_real python3 "$SK/scripts/compose.py"` dissolves the moving shots in
 (`episode.json` "motion": scene, file, at, len) and lays the graphics ("graphics", files from `mg.py` in `mg/`),
 writing `video_comp/`; assemble with `VDIR=video_comp`.

@@ -14,6 +14,7 @@ ROOT = Path.cwd()                                    # the episode folder
 SKILL = Path(__file__).resolve().parents[1]
 SK = SKILL.parent / "parallax" / "scripts"
 FPS = 25
+SHOT = float(os.environ.get("SHOT", "3.5"))   # seconds per camera move; shorts: SHOT=2.5
 W, H = (int(v) for v in os.environ.get("SIZE", "1920x1080").split("x"))   # 1080x1920 for native vertical
 STEPS = int(os.environ.get("STEPS", 24))
 WORK = Path(os.environ.get("WORK", ROOT / "parallax"))
@@ -117,6 +118,12 @@ def move_params(name, sub, k):
         sy = [0.018, -0.018] if name == "rise" else [-0.018, 0.018]
         cy = [0.6, 0.4] if name == "rise" else [0.4, 0.6]
         cx = [sxv * 0.3 + 0.35] * 2
+    elif name in ("detail", "detail-far"):
+        # punch-in on a detail: the subject (detail) or the opposite side of the frame (detail-far); a hard cut to it
+        # feels like a second camera on the same drawing
+        tx, ty = (sxv, syv) if name == "detail" else (1 - sxv, 0.5 + (0.5 - syv) * 0.5)
+        z, sx, sy, f = [1.55, 1.64], [-0.012, 0.012] if k % 2 else [0.012, -0.012], [0, 0], 0.6
+        cx, cy = [tx, tx + (0.015 if k % 2 else -0.015)], [ty, ty]
     elif name == "reveal-zoom":
         z, sx, sy, f = [1.12, 1.45], [-0.01, 0.01], [0.008, -0.006], 0.7
         cx, cy = [0.5, sxv], [0.5, syv]
@@ -138,18 +145,28 @@ def plan():
     for si in range(len(SCENES)):
         a, b = cuts[si], cuts[si + 1]
         sub = subject_centre(ROOT / "plates" / f"{si+1:02d}" / "depth.png")
-        n = max(1, round((b - a) / FPS / 6.5))        # ~6.5 s per shot
+        n = max(1, round((b - a) / FPS / SHOT))       # one camera move per SHOT seconds (env SHOT, default 3.5)
         inner = []
         for j in range(1, n):
             tgt = (a + (b - a) * j / n) / FPS
-            cand = [g for g in gaps if abs(g[0] - tgt) < 1.8 and a / FPS + 2 < g[0] < b / FPS - 2]
+            cand = [g for g in gaps if abs(g[0] - tgt) < min(1.8, SHOT * 0.4) and a / FPS + 1.2 < g[0] < b / FPS - 1.2]
             t = max(cand, key=lambda g: g[1])[0] if cand else tgt
             inner.append(round(t * FPS))
-        edges = [a] + sorted(set(inner)) + [b]
+        edges = [a]
+        for e in sorted(set(inner)) + [b]:                 # no shot shorter than ~60% of SHOT (min 1.8 s)
+            if e - edges[-1] < max(1.8, SHOT * 0.6) * FPS and e != b: continue
+            if e == b and len(edges) > 1 and e - edges[-1] < max(1.8, SHOT * 0.6) * FPS: edges.pop()
+            edges.append(e)
         for j in range(len(edges) - 1):
-            name = MOVES[mv % len(MOVES)]; mv += 1
+            # wide move, then a punch-in on the subject, then another move, then the far detail: the eye gets a new
+            # framing every few seconds instead of one long drift over the same drawing
+            if j % 4 == 1: name = "detail"
+            elif j % 4 == 3: name = "detail-far"
+            else: name = MOVES[mv % len(MOVES)]
+            mv += 1
             shots.append(dict(scene=si + 1, id=f"s{si+1:02d}_{j+1}", f0=edges[j], f1=edges[j + 1],
-                              preset=name, params=move_params(name, sub, mv)))
+                              preset="push-in" if name.startswith("detail") else name, kind=name,
+                              params=move_params(name, sub, mv)))
     json.dump(shots, open(WORK / "shots.json", "w"), indent=1)
     print(f"{len(shots)} shots, avg {sum(s['f1']-s['f0'] for s in shots)/len(shots)/FPS:.1f}s")
 

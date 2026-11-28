@@ -4,7 +4,8 @@
 
 Reads  : <WORK>/video/NN.mp4 (parallax renders, exact frame counts), episode.json
          "motion":   [{"scene": 2, "file": "flow/02.mp4", "at": 0, "len": 4.0}]           seconds inside the scene
-         "graphics": [{"scene": 18, "at": 1.5, "tpl": "dots", "dur": 4.5, ...}]          files in mg/ (from mg.py),
+         "graphics": [{"scene": 18, "at": 1.5, "tpl": "dots", "dur": 4.5, ...}]          files in mg/ (from mg_all.py),
+                     or {"scene": 25, "word": "تكفي", "tpl": "kinetic", ...}: lands on that spoken word
                      named mg/<NN>_<tpl>_<index in the list>.(mp4|webm)
 Writes : <WORK>/video_comp/NN.mp4, same frame count as the parallax scene, then assemble with
          VDIR=video_comp python3 pipeline.py assemble <audio>
@@ -18,6 +19,16 @@ FPS = 25; WORK = Path(os.environ.get('WORK', 'parallax_real')); OUT = WORK / 'vi
 ep = json.load(open('episode.json')); G = ep.get('graphics', []); M = ep.get('motion', [])
 FULL = {'stat', 'dots', 'timeline', 'quote', 'kinetic', 'board', 'chart'}
 n_sc = len(json.load(open('scenes.json')))
+AL = json.load(open(WORK / 'align.json'))
+
+def anchor(g):
+    """seconds into the scene: "at" as given, or "word" (+ optional "nth" occurrence inside the scene, "lead"
+    seconds before it, default 0.15) so a beat lands on the spoken word without timing it by hand"""
+    if 'word' not in g: return float(g.get('at', 0))
+    s0 = AL['cuts'][g['scene'] - 1] / FPS; s1 = AL['cuts'][g['scene']] / FPS
+    hits = [w['start'] for w in AL['words'] if s0 - 0.1 <= w['start'] < s1 and g['word'] in w['text']]
+    if not hits: print('word not found', g['word'], 'in scene', g['scene']); return float(g.get('at', 0))
+    return max(0.0, hits[min(g.get('nth', 1), len(hits)) - 1] - s0 - g.get('lead', 0.15))
 first, last = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (1, n_sc)
 
 def frames(p):
@@ -43,7 +54,7 @@ for s in range(first, last + 1):
     for k, g in gr:
         ext = 'mp4' if g['tpl'] in FULL else 'webm'; p = Path(f"mg/{s:02d}_{g['tpl']}_{k}.{ext}")
         if not p.exists(): print('missing', p); continue
-        at = float(g.get('at', 0)); d = float(g['dur']) if g['dur'] != 'scene' else dur
+        at = anchor(g); d = float(g.get('dur', 2.6)) if g.get('dur') != 'scene' else dur
         if ext == 'webm':
             inp += ['-c:v', 'libvpx-vp9', '-i', str(p)]; pre = f"[{i}:v]format=yuva420p,"
         else:
