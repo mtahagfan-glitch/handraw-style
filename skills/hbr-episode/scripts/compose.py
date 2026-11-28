@@ -13,6 +13,15 @@ Moving shots and full-card graphics dissolve in and out (0.3 s); transparent ove
 scenes with a cctv overlay are also graded (desaturated, grain) so they read as surveillance footage.
 """
 import json, os, subprocess, sys
+
+import difflib, re as _re
+def _n(t):
+    t = _re.sub('[\u064B-\u0652\u0640«».,،؟?!:]', '', t)
+    return t.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه').replace('ى', 'ي').replace('غ', 'ج')
+def same_word(a, b):
+    """script word vs Whisper word: tolerant of spelling (تشونغ/تشونج, الطبقة/الطبق)"""
+    a, b = _n(a), _n(b)
+    return a == b or (min(len(a), len(b)) >= 3 and (a in b or b in a)) or difflib.SequenceMatcher(None, a, b).ratio() >= 0.75
 from pathlib import Path
 
 FPS = 25; WORK = Path(os.environ.get('WORK', 'parallax_real')); OUT = WORK / 'video_comp'; OUT.mkdir(exist_ok=True)
@@ -26,7 +35,7 @@ def anchor(g):
     seconds before it, default 0.15) so a beat lands on the spoken word without timing it by hand"""
     if 'word' not in g: return float(g.get('at', 0))
     s0 = AL['cuts'][g['scene'] - 1] / FPS; s1 = AL['cuts'][g['scene']] / FPS
-    hits = [w['start'] for w in AL['words'] if s0 - 0.1 <= w['start'] < s1 and g['word'] in w['text']]
+    hits = [w['start'] for w in AL['words'] if s0 - 0.1 <= w['start'] < s1 and same_word(g['word'], w['text'])]
     if not hits: print('word not found', g['word'], 'in scene', g['scene']); return float(g.get('at', 0))
     return max(0.0, hits[min(g.get('nth', 1), len(hits)) - 1] - s0 - g.get('lead', 0.15))
 first, last = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (1, n_sc)

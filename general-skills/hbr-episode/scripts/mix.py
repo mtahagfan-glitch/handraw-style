@@ -22,6 +22,15 @@ Every music boundary (except the first) gets a transition: riser into the cut, s
 then the new track fades in. Old cue levels: ElevenLabs beds ~1.0-1.25, Lyria masters (-14 LUFS) ~0.58-0.7.
 """
 import json, os, re, subprocess, wave
+
+import difflib, re as _re
+def _n(t):
+    t = _re.sub('[\u064B-\u0652\u0640«».,،؟?!:]', '', t)
+    return t.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه').replace('ى', 'ي').replace('غ', 'ج')
+def same_word(a, b):
+    """script word vs Whisper word: tolerant of spelling (تشونغ/تشونج, الطبقة/الطبق)"""
+    a, b = _n(a), _n(b)
+    return a == b or (min(len(a), len(b)) >= 3 and (a in b or b in a)) or difflib.SequenceMatcher(None, a, b).ratio() >= 0.75
 from pathlib import Path
 import numpy as np
 
@@ -75,7 +84,7 @@ for g in EP.get('graphics', []):
     if g['tpl'] not in ('kinetic', 'board', 'chart', 'stat', 'dots', 'quote', 'timeline') or 'swish' not in L: continue
     s0 = cuts[g['scene'] - 1]
     if 'word' in g:
-        hits = [w['start'] for w in a['words'] if s0 - 0.1 <= w['start'] < cuts[g['scene']] and g['word'] in w['text']]
+        hits = [w['start'] for w in a['words'] if s0 - 0.1 <= w['start'] < cuts[g['scene']] and same_word(g['word'], w['text'])]
         t = (hits[min(g.get('nth', 1), len(hits)) - 1] - g.get('lead', 0.15)) if hits else s0 + float(g.get('at', 0))
     else: t = s0 + float(g.get('at', 0))
     if any(abs(t - c) < 0.5 for c in cut_t): continue      # a cut SFX is already there
