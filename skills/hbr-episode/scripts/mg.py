@@ -209,7 +209,7 @@ elif a.tpl == 'kinetic':
         ws = ''
         for w in line.split():
             c = col if w in HI else fg; ws += f'<span class="w" id="w{k}" style="color:{c}">{w}</span> '; k += 1
-        size = (P.get('size', 120) if li == 0 else P.get('size2', P.get('size', 120) * .62)) * u
+        size = (P.get('size', 140) if li == 0 else P.get('size2', P.get('size', 140) * .9)) * u   # the 2nd line often holds the punch word: keep it big
         rows += f'<div class="c" style="position:relative;font-size:{size}px;line-height:1.45">{ws}</div>'
     img = ''
     if P.get('img'):
