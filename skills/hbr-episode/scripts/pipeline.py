@@ -90,7 +90,7 @@ def subject_centre(depth_png):
     d = np.asarray(Image.open(depth_png).convert("L").resize((192, 108)), dtype=np.float32) / 255
     m = d >= np.quantile(d, 0.9)
     ys, xs = np.nonzero(m)
-    return float(xs.mean() / 192), float(ys.mean() / 108)
+    return float(xs.mean() / 192), float(ys.mean() / 108), float(np.quantile(ys, 0.08) / 108)   # + top of the subject
 
 def safe(c, z, s, f, pad=0.004):
     """Clamp a window centre so window + parallax offset stays inside the image."""
@@ -100,7 +100,7 @@ def safe(c, z, s, f, pad=0.004):
 MOVES = ["push-in", "pan-right", "reveal-zoom", "pan-left", "rise", "pull-out", "orbit-right", "descend", "orbit-left"]
 
 def move_params(name, sub, k):
-    sxv, syv = sub
+    sxv, syv, ytop = sub
     f = 0.5
     if name == "push-in":
         z, sx, sy, f = [1.12, 1.30], [-0.015, 0.015], [0, 0], 0.55
@@ -121,8 +121,8 @@ def move_params(name, sub, k):
     elif name in ("detail", "detail-far"):
         # punch-in on a detail: the subject (detail) or the opposite side of the frame (detail-far); a hard cut to it
         # feels like a second camera on the same drawing
-        # the depth centroid of a person sits at the waist: aim higher so the punch-in keeps the face/hands
-        tx, ty = (sxv, max(0.28, syv - 0.16)) if name == "detail" else (1 - sxv, 0.5 + (0.5 - syv) * 0.5)
+        # the nearest depth is often the ground or the waist: keep the punch-in in the upper part where faces are
+        tx, ty = (sxv, min(syv, ytop + 0.30, 0.40)) if name == "detail" else (1 - sxv, 0.5 + (0.5 - syv) * 0.5)
         z, sx, sy, f = [1.45, 1.54], [-0.012, 0.012] if k % 2 else [0.012, -0.012], [0, 0], 0.6
         cx, cy = [tx, tx + (0.015 if k % 2 else -0.015)], [ty, ty]
     elif name == "reveal-zoom":
