@@ -163,8 +163,10 @@ elif a.tpl == 'dots':
 elif a.tpl == 'stamp':
     # a rubber stamp slams onto the scene, two ink passes misregistered then snapping together (transparent)
     rot = P.get('rot', -8)
+    v = min(W, H) / 1080   # size by the short side so a vertical frame doesn't blow the stamp past its edges
+    fs = min(120 * v, (0.84 * W - 164 * v) / (0.52 * len(P['text'])))   # rough Arabic glyph width, keeps the whole stamp in frame
     one = lambda col, i: (f'<div id="s{i}" style="position:absolute;left:{P.get("x",.5)*W}px;top:{P.get("y",.5)*H}px;transform:translate(-50%,-50%) rotate({rot}deg);'
-                          f'padding:{6*u}px {70*u}px {30*u}px;border:{12*u}px solid {col};border-radius:{10*u}px;color:{col};font-size:{120*u}px;line-height:1.5;white-space:nowrap;mix-blend-mode:multiply">{P["text"]}</div>')
+                          f'padding:{6*v}px {70*v}px {30*v}px;border:{12*v}px solid {col};border-radius:{10*v}px;color:{col};font-size:{fs}px;line-height:1.5;white-space:nowrap;mix-blend-mode:multiply">{P["text"]}</div>')
     body = one('#1d1d1d', 1) + one(RED, 2)
     js = (f"tl.from('#s1,#s2',{{scale:2.2,opacity:0,duration:.22,ease:'power4.in'}},0.15)"
           f".fromTo('#s1',{{x:{-14*u},y:{8*u}}},{{x:0,y:0,duration:.35,ease:'power2.out'}},0.37)"
