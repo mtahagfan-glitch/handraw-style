@@ -64,6 +64,8 @@ def put(x, t):
 def cut_at(k): return total if k == 'end' else cuts[k]
 
 MUS = EP['music']
+# viewer feedback (ep 4): music masked the story. 0.42 = about 3 dB under the old 0.6 bus; override with MUSIC_BUS=
+MUSIC_BUS = float(os.environ.get('MUSIC_BUS', '0.42'))
 TR = {m['from'] for m in MUS[1:] if m.get('transition', True)}
 rules = [(re.compile(r, re.I), s) for r, s in EP.get('sfx', {}).get('rules', [])]
 rot = ['swish', 'drum', 'page', 'swish']; last = None; r = 0; used = {}
@@ -117,8 +119,8 @@ for i, m in enumerate(MUS):
     f += (f"[{idx}:a]aresample={SR},aformat=channel_layouts=stereo,atrim={off0:.2f}:{off0+d:.2f},asetpts=PTS-STARTPTS,"
           f"afade=t=in:d={fi},afade=t=out:st={d-fo:.2f}:d={fo},volume={m.get('gain',1.0)},adelay={int(s0*1000)}|{int(s0*1000)}[m{i}];")
     labs.append(f'[m{i}]')
-f += (f"{''.join(vox)}amix=inputs={len(vox)}:normalize=0[vc];{''.join(labs)}amix=inputs={len(labs)}:normalize=0,volume=0.6[m];"
-      f"[vc]asplit=2[v1][v2];[m][v1]sidechaincompress=threshold=0.03:ratio=2:attack=30:release=600[duck];"
+f += (f"{''.join(vox)}amix=inputs={len(vox)}:normalize=0[vc];{''.join(labs)}amix=inputs={len(labs)}:normalize=0,volume={MUSIC_BUS}[m];"
+      f"[vc]asplit=2[v1][v2];[m][v1]sidechaincompress=threshold=0.03:ratio=3:attack=30:release=600[duck];"
       f"[v2][duck][1:a]amix=inputs=3:normalize=0,volume=0.5dB,atrim=0:{total:.2f},alimiter=limit=0.84:level=false[out]")
 subprocess.run(['ffmpeg', '-v', 'error', '-y', *inp, '-filter_complex', f, '-map', '[out]', '-ar', str(SR), '-c:a', 'pcm_s16le',
                 f'{W}/final_audio.wav'], check=True)

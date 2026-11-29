@@ -4,6 +4,7 @@
 
 Reads  : <WORK>/video/NN.mp4 (parallax renders, exact frame counts), episode.json
          "motion":   [{"scene": 2, "file": "flow/02.mp4", "at": 0, "len": 4.0}]           seconds inside the scene
+                     or {"scene": 2, "file": ..., "word": "تحط", "lead": 0.5, "len": 7.85}: clip starts on that word
          "graphics": [{"scene": 18, "at": 1.5, "tpl": "dots", "dur": 4.5, ...}]          files in mg/ (from mg_all.py),
                      or {"scene": 25, "word": "تكفي", "tpl": "kinetic", ...}: lands on that spoken word
                      named mg/<NN>_<tpl>_<index in the list>.(mp4|webm)
@@ -54,7 +55,8 @@ for s in range(first, last + 1):
     if any(g['tpl'] == 'cctv' for _, g in gr): f += ',hue=s=0.35,noise=alls=10:allf=t'
     f += '[v0];'; cur = 'v0'; i = 1
     for m in mot:
-        at, ln = float(m['at']), min(float(m['len']), dur - float(m['at']))
+        at = min(anchor(m), max(0.0, dur - float(m['len'])))   # "word" works here too; keep the whole clip inside
+        ln = min(float(m['len']), dur - at)
         fo = f",fade=t=out:st={ln-0.3:.2f}:d=0.3:alpha=1" if at + ln < dur - 0.05 else ''
         fi = ",fade=t=in:st=0:d=0.3:alpha=1" if at > 0.05 else ''
         inp += ['-i', m['file']]
