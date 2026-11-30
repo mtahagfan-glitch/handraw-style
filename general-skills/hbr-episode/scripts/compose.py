@@ -47,6 +47,8 @@ def frames(p):
 for s in range(first, last + 1):
     base = WORK / 'video' / f'{s:02d}.mp4'; out = OUT / f'{s:02d}.mp4'
     n = frames(base); dur = n / FPS
+    VW, VH = subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
+                                      '-of', 'csv=p=0', str(base)]).decode().strip().split(',')[:2]   # vertical shorts are 1080x1920
     mot = [m for m in M if m['scene'] == s and Path(m['file']).exists()]
     gr = [(k, g) for k, g in enumerate(G) if g['scene'] == s]
     if not mot and not gr:
@@ -60,7 +62,7 @@ for s in range(first, last + 1):
         fo = f",fade=t=out:st={ln-0.3:.2f}:d=0.3:alpha=1" if at + ln < dur - 0.05 else ''
         fi = ",fade=t=in:st=0:d=0.3:alpha=1" if at > 0.05 else ''
         inp += ['-i', m['file']]
-        f += (f"[{i}:v]scale=1920:1080:flags=lanczos,fps={FPS},trim=0:{ln:.2f},setpts=PTS-STARTPTS,format=yuva420p{fi}{fo},"
+        f += (f"[{i}:v]scale={VW}:{VH}:force_original_aspect_ratio=increase:flags=lanczos,crop={VW}:{VH},fps={FPS},trim=0:{ln:.2f},setpts=PTS-STARTPTS,format=yuva420p{fi}{fo},"
               f"setpts=PTS+{at:.2f}/TB[m{i}];[{cur}][m{i}]overlay=eof_action=pass:format=auto[c{i}];"); cur = f'c{i}'; i += 1
     for k, g in gr:
         ext = 'mp4' if g['tpl'] in FULL else 'webm'; p = Path(f"mg/{s:02d}_{g['tpl']}_{k}.{ext}")
