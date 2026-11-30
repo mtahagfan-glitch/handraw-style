@@ -61,10 +61,15 @@ if a.tpl == 'stat':
     # and counts up fast so the final value holds on screen for most of the clip
     num = float(P['num']); shown = f"{P.get('prefix','')}{num:,.0f}{P.get('suffix','')}"
     nfs = min(340 * u, 0.86 * W / (0.56 * len(shown)))
-    body = f"""<div class="c o" id="num" style="top:{H*0.22 + (340*u - nfs)*0.5}px;font-size:{nfs}px;color:{GOLD};direction:ltr;white-space:nowrap">{P.get('prefix','')}<span id="n">0</span>{P.get('suffix','')}</div>
-<div class="c o" id="lab" style="top:{H*0.60}px;font-size:{96*u}px">{P['label']}</div>
-<div class="c" id="bar" style="top:{H*0.75}px;margin:auto;width:{W*0.32}px;height:{10*u}px;background:{RED};transform-origin:right"></div>
-<div class="c o" id="sub" style="top:{H*0.79}px;font-size:{60*u}px;color:{GOLD}">{P.get('sub','')}</div>"""
+    ny = H * 0.22 + (340 * u - nfs) * 0.5
+    if H > W:   # vertical: stack label/bar/sub right under the number, clear of the burned captions
+        ny = H * 0.26; yl = (ny + nfs * 1.5) / H; yb = yl + 96 * u * 1.6 / H; ys = yb + 24 * u / H
+    else:
+        yl, yb, ys = 0.60, 0.75, 0.79
+    body = f"""<div class="c o" id="num" style="top:{ny}px;font-size:{nfs}px;color:{GOLD};direction:ltr;white-space:nowrap">{P.get('prefix','')}<span id="n">0</span>{P.get('suffix','')}</div>
+<div class="c o" id="lab" style="top:{H*yl}px;font-size:{96*u}px">{P['label']}</div>
+<div class="c" id="bar" style="top:{H*yb}px;margin:auto;width:{W*0.32}px;height:{10*u}px;background:{RED};transform-origin:right"></div>
+<div class="c o" id="sub" style="top:{H*ys}px;font-size:{60*u}px;color:{GOLD}">{P.get('sub','')}</div>"""
     js = f"""const o={{v:0}};tl.from('#num',{{scale:.6,opacity:0,duration:.4,ease:'back.out(2)'}},0.1)
 .to(o,{{v:{num},duration:.8,ease:'power2.out',onUpdate:()=>document.getElementById('n').textContent=Math.round(o.v).toLocaleString('en-US')}},0.15)
 .from('#lab',{{y:{40*u},opacity:0,duration:.4}},0.6).from('#bar',{{scaleX:0,duration:.4,ease:'power3.out'}},0.8)
