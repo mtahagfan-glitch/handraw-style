@@ -57,14 +57,18 @@ css = f"""@font-face{{font-family:L;src:url(assets/Amiri-Bold.ttf);font-weight:7
 .grain{{position:absolute;inset:0;opacity:.10;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E")}}"""
 u = H / 1080
 if a.tpl == 'stat':
-    body = f"""<div class="c o" id="num" style="top:{H*0.22}px;font-size:{340*u}px;color:{GOLD}">{P.get('prefix','')}<span id="n">0</span>{P.get('suffix','')}</div>
+    # the number is sized to fit the frame width (vertical shorts cut long numbers off), grouped with commas,
+    # and counts up fast so the final value holds on screen for most of the clip
+    num = float(P['num']); shown = f"{P.get('prefix','')}{num:,.0f}{P.get('suffix','')}"
+    nfs = min(340 * u, 0.86 * W / (0.56 * len(shown)))
+    body = f"""<div class="c o" id="num" style="top:{H*0.22 + (340*u - nfs)*0.5}px;font-size:{nfs}px;color:{GOLD};direction:ltr;white-space:nowrap">{P.get('prefix','')}<span id="n">0</span>{P.get('suffix','')}</div>
 <div class="c o" id="lab" style="top:{H*0.60}px;font-size:{96*u}px">{P['label']}</div>
 <div class="c" id="bar" style="top:{H*0.75}px;margin:auto;width:{W*0.32}px;height:{10*u}px;background:{RED};transform-origin:right"></div>
 <div class="c o" id="sub" style="top:{H*0.79}px;font-size:{60*u}px;color:{GOLD}">{P.get('sub','')}</div>"""
-    js = f"""const o={{v:0}};tl.from('#num',{{scale:.6,opacity:0,duration:.5,ease:'back.out(2)'}},0.1)
-.to(o,{{v:{P['num']},duration:1.2,ease:'power2.out',onUpdate:()=>document.getElementById('n').textContent=Math.round(o.v)}},0.2)
-.from('#lab',{{y:{40*u},opacity:0,duration:.5}},0.7).from('#bar',{{scaleX:0,duration:.5,ease:'power3.out'}},1.0)
-.from('#sub',{{opacity:0,duration:.4}},1.3).to('#root',{{opacity:0,duration:.35}},{D-0.35});"""
+    js = f"""const o={{v:0}};tl.from('#num',{{scale:.6,opacity:0,duration:.4,ease:'back.out(2)'}},0.1)
+.to(o,{{v:{num},duration:.8,ease:'power2.out',onUpdate:()=>document.getElementById('n').textContent=Math.round(o.v).toLocaleString('en-US')}},0.15)
+.from('#lab',{{y:{40*u},opacity:0,duration:.4}},0.6).from('#bar',{{scaleX:0,duration:.4,ease:'power3.out'}},0.8)
+.from('#sub',{{opacity:0,duration:.4}},1.0).to('#root',{{opacity:0,duration:.35}},{D-0.35});"""
 elif a.tpl == 'name':
     body = f"""<div id="box" style="position:absolute;right:{90*u}px;bottom:{120*u}px;padding:{18*u}px {44*u}px {22*u}px;background:{PAPER};border-right:{14*u}px solid {RED};box-shadow:{10*u}px {10*u}px 0 {INK}">
 <div id="nm" style="font-size:{78*u}px;color:{INK};line-height:1.45">{P['name']}</div>

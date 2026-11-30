@@ -27,3 +27,8 @@ Weekly plan (owner's choice): 1 long episode + 7 shorts cut from it + 3–4 stan
 - YouTube: set "Related video" to the latest long episode; pinned comment with the episode title.
 - TikTok: same file; caption = hook question + 3–5 hashtags incl. #حبر_وسالفة.
 - One every day or every other day, at the same hour.
+
+## Numbers on screen (vertical)
+Long numbers (200,000 / 1,000,000) are fitted to the frame width by `mg.py stat` and grouped with commas; give them
+`"prefix": "$"` for money and `"dur": 3.6` so the final value holds for about 2.5 s after the count-up. Never let a
+number count up for the whole clip. Anchor `word` on the spoken form if Whisper wrote it in words («أحد», «اثنين»).

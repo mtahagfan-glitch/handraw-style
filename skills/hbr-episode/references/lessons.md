@@ -47,3 +47,8 @@ Read before starting an episode; add to it after each one.
   match, otherwise mapped by character position and snapped to the nearest real onset).
 - **Amiri size**: libass fits ascent+descent into the point size, and Amiri's are tall, so its glyphs come out
   about 57% of a normal font. Captions are 330, title 270/200: do not "fix" them back down.
+
+- 2026-11 (سالفة في دقيقة ١–٥): owner asked for more of the characters' feelings in the script, with direct questions to
+  the viewer («تخيّل يا عزيزي المشاهد..»); see narration.md. `$200,000` was cut off and gone before it could be read in
+  vertical: stat numbers are now fitted to width, comma-grouped, count up in 0.8 s and hold. A graphic `word` on the
+  first word of a scene can miss the shot window; anchor on the second word.
