@@ -107,6 +107,11 @@ Shorts ≤ 3 min, loudness -14 ±2 LUFS, true peak, long silences, black stretch
   vertical ([vertical-shorts](references/vertical-shorts.md)).
 - **7 shorts per episode** (medium length, 45–80 s), posted around the long video, each linked to it.
 - Standalone daily shorts «سالفة في دقيقة» (3–4 a week): [references/daily-shorts.md](references/daily-shorts.md).
+- **Every video and every short opens on a Flow moving shot at 0:00** (owner's rule, Dec 2026: openers that move
+  get clearly more views). Long episodes: the hook's first shot is a Flow clip. Shorts cut from an episode: plan one
+  Flow clip for the first scene of each of the 7 shorts (put them in the owner's Flow list with the short's number).
+  «سالفة في دقيقة»: scene 1 is always a Flow clip, `{"scene": 1, "file": "flow/01.mp4", "at": 0, "len": 7.85}`.
+  No short is rendered without its opener; if the clip is missing, ask the owner for it before assembling.
 - Shorts rules: motion + the question in the first second, big karaoke captions, loop endings for standalone ones,
   YouTube "Related video" link to the long episode.
 

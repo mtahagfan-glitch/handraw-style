@@ -16,7 +16,8 @@ Weekly plan (owner's choice): 1 long episode + 7 shorts cut from it + 3–4 stan
 ## Make
 1. `output/shorts-daily/<nn-slug>/`: `scenes.json`, `prompts.txt` (vertical 9:16 prompt + channel style), `meta.json`.
 2. Drawings at `portrait_16_9`, upscale to 1440×2560 (`upscale.py`), depth maps.
-3. Optional: 1 Flow/Veo moving shot for line 1 (the first second must move).
+3. Required: a Flow moving shot for scene 1, starting at 0:00 (the first second must move), plus 1 more for the
+   strongest beat. Hand the owner the stills and one motion prompt each, numbered `<nn>-01`.
 4. Owner records all scripts of the week in one take session; split per short on the long pauses; `align_real.py`.
 5. `SIZE=1080x1920` pipeline `plan` + `render`, `mix.py` with one music section (no transitions), `assemble`.
 6. `shorts.py <work> <body> <out> shorts.json` with `{"first":1,"last":8,"title":"..","end":null}`: full-frame,
