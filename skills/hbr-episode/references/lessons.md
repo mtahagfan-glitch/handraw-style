@@ -52,3 +52,7 @@ Read before starting an episode; add to it after each one.
   the viewer («تخيّل يا عزيزي المشاهد..»); see narration.md. `$200,000` was cut off and gone before it could be read in
   vertical: stat numbers are now fitted to width, comma-grouped, count up in 0.8 s and hold. A graphic `word` on the
   first word of a scene can miss the shot window; anchor on the second word.
+- 2026-12 (الملك فيصل): a real historical figure drawn from a text description came out looking like someone else (the
+  owner noticed at once). For a known face, ask the owner for (or use) a reference photo and run ONE gpt-image-2 edit
+  with the scene + the photo ("redraw his face and headwear to resemble image 2, keep everything else"); do not burn
+  fal credit on repeated text-only generations.
