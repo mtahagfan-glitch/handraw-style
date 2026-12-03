@@ -44,6 +44,7 @@ first, last = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (1,
 def frames(p):
     return int(subprocess.check_output(['ffprobe', '-v', 'error', '-count_packets', '-select_streams', 'v:0', '-show_entries',
                                         'stream=nb_read_packets', '-of', 'csv=p=0', str(p)]).decode().strip().strip(','))
+PLACED = []   # what landed where, for qa_frames.py
 for s in range(first, last + 1):
     base = WORK / 'video' / f'{s:02d}.mp4'; out = OUT / f'{s:02d}.mp4'
     n = frames(base); dur = n / FPS
@@ -59,6 +60,7 @@ for s in range(first, last + 1):
     for m in mot:
         at = min(anchor(m), max(0.0, dur - float(m['len'])))   # "word" works here too; keep the whole clip inside
         ln = min(float(m['len']), dur - at)
+        PLACED.append({'scene': s, 'kind': 'flow', 'what': Path(m['file']).name, 'at': round(at, 2), 'len': round(ln, 2)})
         fo = f",fade=t=out:st={ln-0.3:.2f}:d=0.3:alpha=1" if at + ln < dur - 0.05 else ''
         fi = ",fade=t=in:st=0:d=0.3:alpha=1" if at > 0.05 else ''
         inp += ['-i', m['file']]
@@ -68,6 +70,7 @@ for s in range(first, last + 1):
         ext = 'mp4' if g['tpl'] in FULL else 'webm'; p = Path(f"mg/{s:02d}_{g['tpl']}_{k}.{ext}")
         if not p.exists(): print('missing', p); continue
         at = anchor(g); d = float(g.get('dur', 2.6)) if g.get('dur') != 'scene' else dur
+        PLACED.append({'scene': s, 'kind': g['tpl'], 'what': g.get('word', ''), 'at': round(at, 2), 'len': round(min(d, dur - at), 2)})
         if ext == 'webm':
             inp += ['-c:v', 'libvpx-vp9', '-i', str(p)]; pre = f"[{i}:v]format=yuva420p,"
         else:
@@ -78,3 +81,7 @@ for s in range(first, last + 1):
                     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', '-pix_fmt', 'yuv420p', str(out)], check=True)
     assert frames(out) == n, (s, frames(out), n)
     print(f'scene {s:02d}: {len(mot)} moving, {len(gr)} graphics', flush=True)
+
+pf = OUT / 'placements.json'
+old = [x for x in (json.load(open(pf)) if pf.exists() else []) if not first <= x['scene'] <= last]
+json.dump(sorted(old + PLACED, key=lambda x: (x['scene'], x['at'])), open(pf, 'w'), ensure_ascii=False, indent=1)

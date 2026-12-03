@@ -97,6 +97,16 @@ uploads its better codec, so even 1080p viewers see a sharper picture), shifted 
 Before sending or uploading: `python3 "$SK/scripts/check_upload.py" <video> [--shorts]` (codec, 1440p, 9:16 for
 Shorts ≤ 3 min, loudness -14 ±2 LUFS, true peak, long silences, black stretches, size).
 
+## 5b. Look before delivery (every video, every short)
+
+`python3 "$SK/scripts/qa_frames.py" parallax_real parallax_real_25d.mp4 qa` pulls labelled frames from where films
+break: first and last frame, both sides of every scene join, each Flow clip's start, middle, end and just after,
+and each graphic as it lands, at its middle and as it leaves (times from `video_comp/placements.json`, written by
+`compose.py`). Read every `qa/sheet_*.jpg` before sending anything. Look for text cut at a frame edge, text over
+the captions, a clip filling only part of the frame, a black or frozen frame at a join, a wrong face. Fix it,
+re-render, and run it again. Every past delivery bug (cut stamp, cut $200,000, half-frame Flow clip, name card
+over captions) shows up on these frames.
+
 ## 6. Publish kit, thumbnail, shorts
 
 - `youtube-publish-kit` skill: thumbnail, 3 titles, description, chapters (from `<slug>_times.json`), tags.
