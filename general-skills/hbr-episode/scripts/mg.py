@@ -75,9 +75,12 @@ if a.tpl == 'stat':
 .from('#lab',{{y:{40*u},opacity:0,duration:.4}},0.6).from('#bar',{{scaleX:0,duration:.4,ease:'power3.out'}},0.8)
 .from('#sub',{{opacity:0,duration:.4}},1.0).to('#root',{{opacity:0,duration:.35}},{D-0.35});"""
 elif a.tpl == 'name':
-    body = f"""<div id="box" style="position:absolute;right:{90*u}px;bottom:{120*u}px;padding:{18*u}px {44*u}px {22*u}px;background:{PAPER};border-right:{14*u}px solid {RED};box-shadow:{10*u}px {10*u}px 0 {INK}">
-<div id="nm" style="font-size:{78*u}px;color:{INK};line-height:1.45">{P['name']}</div>
-<div id="rl" style="font-size:{44*u}px;color:#7a2018;line-height:1.5">{P.get('role','')}</div></div>"""
+    # one line, sized to fit; in a vertical frame it sits above the burned captions (bottom ~40% of the frame)
+    nfs = min(78 * u, 0.80 * W / (0.50 * len(P['name']))); rfs = min(44 * u, nfs * 0.6)
+    bot = H * 0.40 if H > W else 120 * u
+    body = f"""<div id="box" style="position:absolute;right:{90*u if W >= H else W*0.06}px;bottom:{bot}px;padding:{18*u}px {44*u}px {22*u}px;background:{PAPER};border-right:{14*u}px solid {RED};box-shadow:{10*u}px {10*u}px 0 {INK};white-space:nowrap">
+<div id="nm" style="font-size:{nfs}px;color:{INK};line-height:1.45">{P['name']}</div>
+<div id="rl" style="font-size:{rfs}px;color:#7a2018;line-height:1.5">{P.get('role','')}</div></div>"""
     js = f"""tl.from('#box',{{x:{500*u},opacity:0,duration:.55,ease:'power3.out'}},0.1).from('#nm',{{opacity:0,duration:.3}},0.45)
 .from('#rl',{{opacity:0,y:{14*u},duration:.3}},0.6).to('#box',{{x:{500*u},opacity:0,duration:.4,ease:'power2.in'}},{D-0.45});"""
 elif a.tpl == 'timeline':
