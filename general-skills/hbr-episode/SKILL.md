@@ -13,6 +13,12 @@ Lessons from the first two episodes are in [references/lessons.md](references/le
 ## 0. Pick the story and plan the episode
 
 - Topics: true stories with a twist (football, crime, secrets). Check that published reporting supports every claim.
+- Study what already works in the niche before choosing: `python3 "$SK/scripts/competitors.py" --search "<topic in Arabic>"
+  [--channel URL] [--top 12] --out research/competitors`. It ranks videos by views a day and writes `report.md`
+  (title shape, length, comments per thousand, the first ~35 s as said, words a minute). Read it and write the owner
+  the lessons: which hooks open the strongest videos, what the titles promise, which stories are not yet told
+  in Saudi dialect. Uses yt-dlp only (no login, no credits); the script uses the embedded-player client because
+  cloud IPs get YouTube's bot check.
 - Structure every long video: **hook (≤30 s, the most dramatic moment, told out of order) → channel intro → story**.
   The hook ends on a question; the story answers it at the end.
 - Write for the ear and give the owner a performance copy with delivery marks: [references/narration.md](references/narration.md).
