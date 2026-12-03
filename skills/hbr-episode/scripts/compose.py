@@ -60,11 +60,13 @@ for s in range(first, last + 1):
     for m in mot:
         at = min(anchor(m), max(0.0, dur - float(m['len'])))   # "word" works here too; keep the whole clip inside
         ln = min(float(m['len']), dur - at)
+        hold = f",tpad=stop_mode=clone:stop_duration={dur - at - ln:.2f}" if m.get('hold') and at + ln < dur - 0.05 else ''
+        if hold: ln = dur - at   # "hold": true keeps the clip's last frame to the scene's end (no jump back to the still)
         PLACED.append({'scene': s, 'kind': 'flow', 'what': Path(m['file']).name, 'at': round(at, 2), 'len': round(ln, 2)})
         fo = f",fade=t=out:st={ln-0.3:.2f}:d=0.3:alpha=1" if at + ln < dur - 0.05 else ''
         fi = ",fade=t=in:st=0:d=0.3:alpha=1" if at > 0.05 else ''
         inp += ['-i', m['file']]
-        f += (f"[{i}:v]scale={VW}:{VH}:force_original_aspect_ratio=increase:flags=lanczos,crop={VW}:{VH},fps={FPS},trim=0:{ln:.2f},setpts=PTS-STARTPTS,format=yuva420p{fi}{fo},"
+        f += (f"[{i}:v]scale={VW}:{VH}:force_original_aspect_ratio=increase:flags=lanczos,crop={VW}:{VH},fps={FPS},trim=0:{float(m['len']):.2f},setpts=PTS-STARTPTS{hold},format=yuva420p{fi}{fo},"
               f"setpts=PTS+{at:.2f}/TB[m{i}];[{cur}][m{i}]overlay=eof_action=pass:format=auto[c{i}];"); cur = f'c{i}'; i += 1
     for k, g in gr:
         ext = 'mp4' if g['tpl'] in FULL else 'webm'; p = Path(f"mg/{s:02d}_{g['tpl']}_{k}.{ext}")
