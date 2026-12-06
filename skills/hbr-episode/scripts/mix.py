@@ -14,7 +14,10 @@ episode.json
     {"file": "legend_master.wav", "from": 60, "to": "end", "gain": 0.68,
      "at": {"word": "ولحكا", "t": 120}}        # ... or on a spoken word
   ],
-  "sfx": {"rules": [["red card|penalty", "whistle"], ["celebrat|erupting", "net"]]},
+  "sfx": {"rules": [["red card|penalty", "whistle"], ["celebrat|erupting", "net"]],
+          "events": [{"scene": 4, "word": "النار", "file": "pistol", "db": -9, "lead": 0.1},     # story sound on a spoken word
+                     {"scene": 2, "at": 0, "file": "majlis", "db": -24, "len": 8}]},             # or a bed from a time in the scene
+  # story sounds live in output/channel/sfx/story/el_<name>.wav (ElevenLabs sound-generation; see references/sound-design.md)
   "inserts": [{"file": "farewell/commentary.wav", "after_scene": 65}]   # real audio laid after a scene's last sentence
 }
 Music files are looked up in the episode folder first, then in output/channel/music (the channel library).
@@ -41,7 +44,7 @@ sc = json.load(open('scenes.json')); EP = json.load(open('episode.json'))
 n = int(total * SR) + SR; buf = np.zeros(n, np.float32)
 
 def sfx_file(k):
-    for p in (Path('sfx') / f'el_{k}.wav', CH / 'sfx' / f'el_{k}.wav', CH / 'sfx' / f'{k}.wav'):
+    for p in (Path('sfx') / f'el_{k}.wav', CH / 'sfx' / f'el_{k}.wav', CH / 'sfx' / 'story' / f'el_{k}.wav', CH / 'sfx' / f'{k}.wav'):
         if p.exists(): return p
     raise FileNotFoundError(k)
 
@@ -91,6 +94,19 @@ for g in EP.get('graphics', []):
     else: t = s0 + float(g.get('at', 0))
     if any(abs(t - c) < 0.5 for c in cut_t): continue      # a cut SFX is already there
     put(L['swish'] * 0.7, t - 0.3); used['beat'] = used.get('beat', 0) + 1
+# story sounds: what the viewer would hear in the room (shots, screams, a siren), on the word that says it
+for e in EP.get('sfx', {}).get('events', []):
+    try: x = load(e['file'], e.get('db', -14))
+    except FileNotFoundError: print('missing sfx', e['file']); continue
+    s0 = cuts[e['scene'] - 1]; s1 = cuts[e['scene']] if e['scene'] < len(cuts) else total
+    if 'word' in e:
+        hits = [w['start'] for w in a['words'] if s0 - 0.1 <= w['start'] < s1 and same_word(e['word'], w['text'])]
+        if not hits: print('sfx word not found', e['word']); continue
+        t = hits[min(e.get('nth', 1), len(hits)) - 1] - e.get('lead', 0.1)
+    else: t = s0 + float(e.get('at', 0))
+    if 'len' in e:
+        x = x[:int(e['len'] * SR)].copy(); f = min(int(0.6 * SR), len(x) // 3); x[-f:] *= np.linspace(1, 0, f); x[:f] *= np.linspace(0, 1, f)
+    put(x, t); used['story:' + e['file']] = 1
 print('sfx', used)
 x = (np.clip(buf, -1, 1) * 32767).astype('<i2')
 w = wave.open(f'{W}/sfx.wav', 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(np.repeat(x, 2).tobytes()); w.close()
