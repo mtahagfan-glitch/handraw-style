@@ -3,6 +3,8 @@
   python3 shorts.py <work> <body_video> <out_dir> [shorts.json]     (run from the episode folder)
 
 shorts.json: [{"first": 1, "last": 2, "title": "line 1|line 2", "end": "closing question"}]  (1-based scene numbers)
+  "opener": "flow/01_v.mp4" (+ "opener_len": 6) -> that vertical Flow clip fills the frame from 0:00 (owner's rule:
+  every short opens on a moving shot), then dissolves into the episode picture; the voice runs underneath.
   "end": null (or "loop": true) -> no end card: the last line runs straight back into the first (standalone
   «سالفة في دقيقة» shorts are written to loop; send viewers on with YouTube's "Related video" link instead).
 Captions are big, 2-3 words at a time, the spoken word lit gold (word times from Whisper's real timings).
@@ -86,13 +88,16 @@ for n, sh in enumerate(SHORTS, 1):
                 if t1 > 0 and t0 < dur: ev('Cap', max(0, t0), min(dur, t1), txt)
     if not LOOP: ev('End', dur, dur + END, sh.get('end', '') + r'\N{\c&H1E1EE6&}القصة كاملة في القناة\N{\c&H00D7FF&\fs150}حبر وسالفة')
     ass = f'{OUT}/short{n}.ass'; open(ass, 'w').write('\n'.join(L) + '\n')
+    OP = sh.get('opener'); OL = float(sh.get('opener_len', 6)); inp = ['-i', VID] + (['-i', OP] if OP else [])
+    opf = (f"[1:v]trim=0:{OL},setpts=PTS-STARTPTS,fps=25,scale=1440:2560:force_original_aspect_ratio=increase:flags=lanczos,"
+           f"crop=1440:2560,format=yuva420p,fade=t=out:st={OL-0.5}:d=0.5:alpha=1[op];[v0][op]overlay=0:0:eof_action=pass[v0o];") if OP else ''
     f = (f"[0:v]trim={s0:.3f}:{s1:.3f},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration={E},split=2[a][b];"
          + ("[a]scale=1440:2560:flags=lanczos,unsharp=5:5:0.3:5:5:0[v0];[b]nullsink;" if VERT else
          "[a]scale=-2:2560,crop=1440:2560,boxblur=40:5,eq=brightness=-0.35[bg];"
          "[b]scale=-2:1334:flags=lanczos,crop=1440:1334,unsharp=5:5:0.4:5:5:0[fg];[bg][fg]overlay=0:493[v0];") +
-         f"[v0]drawbox=enable='gte(t,{dur:.2f})':x=0:y=0:w=iw:h=ih:color=black@0.78:t=fill,ass={ass}:fontsdir={FONTS}:shaping=complex,format=yuv420p[v];"
+         opf + f"[{'v0o' if OP else 'v0'}]drawbox=enable='gte(t,{dur:.2f})':x=0:y=0:w=iw:h=ih:color=black@0.78:t=fill,ass={ass}:fontsdir={FONTS}:shaping=complex,format=yuv420p[v];"
          f"[0:a]atrim={s0:.3f}:{s1:.3f},asetpts=PTS-STARTPTS,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,afade=t=out:st={dur-(0.15 if LOOP else 0.4):.2f}:d={0.15 if LOOP else 0.4},apad=pad_dur={E}[au]")
     out = f'{OUT}/short{n}.mp4'
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', VID, '-filter_complex', f, '-map', '[v]', '-map', '[au]', '-r', '25',
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', *inp, '-filter_complex', f, '-map', '[v]', '-map', '[au]', '-r', '25',
                     '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-maxrate', '14M', '-bufsize', '28M', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out], check=True)
     print(out, round(dur + E, 1), 's')
