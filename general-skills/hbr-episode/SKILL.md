@@ -47,6 +47,10 @@ Lessons from the first two episodes are in [references/lessons.md](references/le
 The owner records the narration (their own voice is the channel's voice) and sends `real/raw.m4a`.
 - Word timings: ElevenLabs Scribe (`creative_transcribe_audio`) → `real/stt.json`, or Whisper via
   `npx hyperframes transcribe`. Ask before spending ElevenLabs credits.
+- Pickups (scenes recorded later, or a take of an older script): `python3 "$SK/scripts/splice_takes.py" splice_plan.json`
+  stitches main take + pickup into `real/raw.m4a` + `real/stt.json` in script order (scenes found by their words,
+  pickup level matched to the main take), then align as usual. Check `align_real.py --check` per scene first: a low
+  match on a run of scenes means the owner read another version of the script.
 - `python3 "$SK/scripts/align_real.py" --check` (match rate, retakes), then without `--check`
   → `parallax_real/voice.wav` + `align.json`. It shortens pauses > 0.75 s but never cuts a "pause" that still has
   voice in it (Whisper mistimes words; that bug once cut a player's age out of a sentence).
