@@ -16,7 +16,7 @@ from pathlib import Path
 W, VID, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 SHORTS = json.load(open(sys.argv[4] if len(sys.argv) > 4 else 'shorts.json'))
 a = json.load(open(f'{W}/align.json')); cuts = [c / 25 for c in a['cuts']]; S = a['sentences']
-FONTS = str(Path(__file__).resolve().parents[1] / 'assets' / 'fonts'); os.makedirs(OUT, exist_ok=True)   # Amiri = channel video font
+BRUSH = str(Path(__file__).resolve().parents[1] / 'assets' / 'brand' / 'brush_yellow.png'); FONTS = str(Path(__file__).resolve().parents[1] / 'assets' / 'fonts'); os.makedirs(OUT, exist_ok=True)   # Amiri = channel video font
 END = 3.0
 wh = subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','csv=p=0',VID]).decode().split(',')
 VERT = int(wh[1]) > int(wh[0])
@@ -74,7 +74,7 @@ for n, sh in enumerate(SHORTS, 1):
          "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
          "Style: Title,Amiri,270,&H00FFFFFF,&H0,&H00000000,&H0,-1,0,0,0,100,100,0,0,1,6,0,8,60,60,150,-1",
          "Style: Cap,Amiri,330,&H00FFFFFF,&H0,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,8,3,8,40,40,1330,-1",
-         "Style: Brand,Amiri,120,&H00FFFFFF,&H0,&H00000000,&H0,-1,0,0,0,100,100,0,0,1,4,0,2,60,60,120,-1",
+         "Style: Brand,Amiri,120,&H00141414,&H0,&H00000000,&H0,-1,0,0,0,100,100,0,0,1,0,0,2,60,60,120,-1",   # dark text on the yellow brush stroke
          "Style: End,Amiri,220,&H00FFFFFF,&H0,&H00000000,&H0,-1,0,0,0,100,100,0,0,1,7,0,5,60,60,0,-1",
          "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
     ev = lambda st, a_, b_, t: L.append(f"Dialogue: 0,{ts(a_)},{ts(b_)},{st},,0,0,0,,{t}")
@@ -88,14 +88,17 @@ for n, sh in enumerate(SHORTS, 1):
                 if t1 > 0 and t0 < dur: ev('Cap', max(0, t0), min(dur, t1), txt)
     if not LOOP: ev('End', dur, dur + END, sh.get('end', '') + r'\N{\c&H1E1EE6&}القصة كاملة في القناة\N{\c&H00D7FF&\fs150}حبر وسالفة')
     ass = f'{OUT}/short{n}.ass'; open(ass, 'w').write('\n'.join(L) + '\n')
-    OP = sh.get('opener'); OL = float(sh.get('opener_len', 6)); inp = ['-i', VID] + (['-i', OP] if OP else [])
+    # channel brand: yellow brush stroke behind «حبر وسالفة» at the bottom (input after the opener)
+    bi = 2 if sh.get('opener') else 1
+    brf = f"[{bi}:v]scale=360:150[br];[{'v0o' if sh.get('opener') else 'v0'}][br]overlay=540:2258:shortest=1:enable='lt(t,{dur:.2f})'[v0b];"
+    OP = sh.get('opener'); OL = float(sh.get('opener_len', 6)); inp = ['-i', VID] + (['-i', OP] if OP else []) + ['-loop', '1', '-i', BRUSH]
     opf = (f"[1:v]trim=0:{OL},setpts=PTS-STARTPTS,fps=25,scale=1440:2560:force_original_aspect_ratio=increase:flags=lanczos,"
            f"crop=1440:2560,format=yuva420p,fade=t=out:st={OL-0.5}:d=0.5:alpha=1[op];[v0][op]overlay=0:0:eof_action=pass[v0o];") if OP else ''
     f = (f"[0:v]trim={s0:.3f}:{s1:.3f},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration={E},split=2[a][b];"
          + ("[a]scale=1440:2560:flags=lanczos,unsharp=5:5:0.3:5:5:0[v0];[b]nullsink;" if VERT else
          "[a]scale=-2:2560,crop=1440:2560,boxblur=40:5,eq=brightness=-0.35[bg];"
          "[b]scale=-2:1334:flags=lanczos,crop=1440:1334,unsharp=5:5:0.4:5:5:0[fg];[bg][fg]overlay=0:493[v0];") +
-         opf + f"[{'v0o' if OP else 'v0'}]drawbox=enable='gte(t,{dur:.2f})':x=0:y=0:w=iw:h=ih:color=black@0.78:t=fill,ass={ass}:fontsdir={FONTS}:shaping=complex,format=yuv420p[v];"
+         opf + brf + f"[v0b]drawbox=enable='gte(t,{dur:.2f})':x=0:y=0:w=iw:h=ih:color=black@0.78:t=fill,ass={ass}:fontsdir={FONTS}:shaping=complex,format=yuv420p[v];"
          f"[0:a]atrim={s0:.3f}:{s1:.3f},asetpts=PTS-STARTPTS,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,afade=t=out:st={dur-(0.15 if LOOP else 0.4):.2f}:d={0.15 if LOOP else 0.4},apad=pad_dur={E}[au]")
     out = f'{OUT}/short{n}.mp4'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', *inp, '-filter_complex', f, '-map', '[v]', '-map', '[au]', '-r', '25',
