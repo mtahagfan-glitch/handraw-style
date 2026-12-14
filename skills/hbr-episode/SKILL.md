@@ -7,6 +7,9 @@ description: End-to-end production of a «حبر وسالفة» episode — Saud
 
 One folder per episode: `output/<slug>/`. Run every script **from that folder**. `SK` = this skill's folder.
 Shared channel assets live in `output/channel/` (intro, music library, SFX library, avatar/banner).
+**Back up after every stage** (drawings, recording, Flow clips, music, final): `bash "$SK/scripts/backup_assets.sh" <episode> [channel]`.
+`output/` is gitignored and the cloud container can be replaced without warning (Dec 2026: a whole episode's drawings,
+the intro, the music and SFX libraries were lost). Restore with `git clone --depth 1 -b hbr-assets` of general-skills.
 **Video text font: Amiri** (`assets/fonts/`, used by `mg.py` and `shorts.py`). Lalezar stays for thumbnails only.
 Lessons from the first two episodes are in [references/lessons.md](references/lessons.md): read it first.
 
