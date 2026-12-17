@@ -37,7 +37,7 @@ Never two at once, never on a moving (Flow/Veo) shot, and keep at least one plai
   ffmpeg -i scene.mp4 -c:v libvpx-vp9 -i card.webm -filter_complex "[0][1]overlay=enable='between(t,2,6)'" ...
 (the -c:v libvpx-vp9 before the webm input is what keeps its alpha).
 """
-import argparse, json, shutil, subprocess, tempfile
+import argparse, json, os, shutil, subprocess, tempfile
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
@@ -46,7 +46,8 @@ ap = argparse.ArgumentParser(); ap.add_argument('tpl'); ap.add_argument('params'
 ap.add_argument('--size', default='1920x1080'); ap.add_argument('--dur', type=float, default=4.0)
 a = ap.parse_args(); P = json.loads(a.params); W, H = map(int, a.size.split('x')); D = a.dur
 ALPHA = a.out.endswith(('.webm', '.mov'))
-GOLD, RED, PAPER, INK = '#ffd23f', '#e0312a', '#efe6d2', '#141414'
+GOLD, PAPER, INK = '#ffd23f', '#efe6d2', '#141414'
+RED = os.environ.get('HBR_ACCENT', '#e0312a')   # episode accent: HBR_ACCENT=#2f6bff for a blue episode
 BG = 'transparent' if ALPHA else f'radial-gradient(ellipse at 50% 45%, #2a2621 0%, #0f0e0c 75%)'
 
 css = f"""@font-face{{font-family:L;src:url(assets/Amiri-Bold.ttf);font-weight:700}}

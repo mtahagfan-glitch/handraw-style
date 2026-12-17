@@ -78,6 +78,8 @@ lands mid-sentence.
   over the parallax scene with `xfade` so the action peaks on the spoken word ([motion-hooks](references/motion-hooks.md)).
 - **Graphics**: `python3 "$SK/scripts/mg.py" <stat|name|timeline|map|quote> '<json>' out.(mp4|webm)`.
   `.mp4` = full card (cut it in as its own beat), `.webm` = transparent overlay (name tags on a scene).
+  Episode accent: graphics and the shorts end card use crimson; for an episode with another accent colour (e.g. a blue
+  diamond) run mg_all.py and shorts.py with `HBR_ACCENT=#2f6bff`. Avoid «≈» in Arabic labels (it flips); write «قرابة».
   Templates: stat, name, timeline, map, quote, kinetic, board, chart, trace (red ink circles/arrows on a detail), chapter (ink-flood
   part title that parks in the corner), dots (one dot per unit, hits turn red), stamp, measure (ruler), cctv.
   Use: a chapter card on every part change, a name tag the first time each key person appears, a stat/dots/measure

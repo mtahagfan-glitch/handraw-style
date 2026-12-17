@@ -86,7 +86,8 @@ for n, sh in enumerate(SHORTS, 1):
         if sh['first'] - 1 <= x['scene'] <= sh['last'] - 1:
             for txt, t0, t1 in karaoke(x['text'], x['start'] - s0, x['end'] - s0):
                 if t1 > 0 and t0 < dur: ev('Cap', max(0, t0), min(dur, t1), txt)
-    if not LOOP: ev('End', dur, dur + END, sh.get('end', '') + r'\N{\c&H1E1EE6&}القصة كاملة في القناة\N{\c&H00D7FF&\fs150}حبر وسالفة')
+    acc = os.environ.get('HBR_ACCENT', '#e61e1e').lstrip('#'); acc = '&H' + acc[4:6] + acc[2:4] + acc[0:2] + '&'   # ASS is BGR
+    if not LOOP: ev('End', dur, dur + END, sh.get('end', '') + r'\N{\c' + acc + r'}القصة كاملة في القناة\N{\c&H00D7FF&\fs150}حبر وسالفة')
     ass = f'{OUT}/short{n}.ass'; open(ass, 'w').write('\n'.join(L) + '\n')
     # channel brand: yellow brush stroke behind «حبر وسالفة» at the bottom (input after the opener)
     bi = 2 if sh.get('opener') else 1
