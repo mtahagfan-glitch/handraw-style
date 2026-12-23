@@ -30,6 +30,10 @@ Lessons from the first two episodes are in [references/lessons.md](references/le
   [references/style.md](references/style.md) (noir graphic-novel painting, one crimson accent; collage accents on hooks
   and chapter openers); describe what is seen, never ask for text in the image.
 - Mark in `episode.json` (see `scripts/mix.py` docstring for the full schema):
+  - `alts` — second drawings, `{"scene": 3, "img": "03b", "word": "موظفين"}` (or `"at"`; `"at": 0` opens the scene on it):
+    a hard cut to `plates/03b` on that word. Owner's rules: **no picture longer than 8–10 s** (a scene over 12 s of voice,
+    ~18 words, needs a second drawing, a Flow clip or a full-frame graphic; `plan` lists offenders), and in the hook a
+    new picture every 3–4 s once the Flow clip ends. Never `"hold": true` on the hook clip: it froze 15 s in episode 163.
   - `music` sections (see [references/music.md](references/music.md)),
   - `motion` — 2–3 scenes that become real moving shots ([references/motion-hooks.md](references/motion-hooks.md)),
   - `graphics` — stat cards, name tags, timeline, map, quotes (below),
@@ -105,7 +109,7 @@ Watch every music change and the first 2 minutes before exporting.
 
 ## 5. Export
 
-`bash "$SK/scripts/final.sh" parallax_real <slug>` → hook + intro + story at 2560×1440 (YouTube gives 1440p
+`INTRO=intro_short.mp4 bash "$SK/scripts/final.sh" parallax_real <slug>` (3.6 s intro; the 13.8 s `intro_final.mp4` stays the default) → hook + intro + story at 2560×1440 (YouTube gives 1440p
 uploads its better codec, so even 1080p viewers see a sharper picture), shifted `.srt`, `<slug>_times.json`
 (chapter times), and `<slug>_1440p_hevc.mp4` under 400 MB for sending. Disk is small: delete superseded renders.
 

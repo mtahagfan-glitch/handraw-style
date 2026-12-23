@@ -137,6 +137,28 @@ def move_params(name, sub, k):
     cy = [safe(c, zz, sm, f) for c, zz in zip(cy, z)]
     return dict(cx=[round(v, 4) for v in cx], cy=[round(v, 4) for v in cy], zoom=z, sx=sx, sy=sy, focus=f)
 
+def same_word(a, b):
+    """script word vs Whisper word, tolerant of spelling (same rule as compose.py)"""
+    a, b = norm(a), norm(b)
+    return a == b or (min(len(a), len(b)) >= 3 and (a in b or b in a)) or difflib.SequenceMatcher(None, a, b).ratio() >= 0.75
+
+def segments(si, a, b, words):
+    """[(plate, first frame, last frame)] of a scene. episode.json "alts" give a scene more than one drawing:
+    {"scene": 3, "img": "03b", "word": "طبّاخين" | "at": 6.0} switches to plates/03b with a hard cut on that word."""
+    ep = ROOT / "episode.json"
+    alts = [x for x in (json.load(open(ep)).get("alts", []) if ep.exists() else []) if x["scene"] == si + 1]
+    out = [(f"{si+1:02d}", a)]
+    for x in alts:
+        if "word" in x:
+            hits = [w["start"] for w in words if a / FPS - 0.1 <= w["start"] < b / FPS and same_word(x["word"], w["text"])]
+            if not hits: raise SystemExit(f"alts: word {x['word']} not found in scene {si+1}")
+            f = round((hits[min(x.get("nth", 1), len(hits)) - 1] - x.get("lead", 0.1)) * FPS)
+        else: f = a + round(x["at"] * FPS)
+        if x.get("at") == 0: out[0] = (x["img"], a); continue        # open the scene on this one; {"img": "25", "word": ..} brings the main one in later
+        if not out[-1][1] + FPS < f < b - FPS: raise SystemExit(f"alts: {x['img']} lands outside scene {si+1} or too close to a cut")
+        out.append((x["img"], f))
+    return [(p, f0, out[k + 1][1] if k + 1 < len(out) else b) for k, (p, f0) in enumerate(out)]
+
 def plan():
     A = json.load(open(WORK / "align.json"))
     cuts, words = A["cuts"], A["words"]
@@ -144,31 +166,40 @@ def plan():
             for i in range(len(words) - 1)]
     shots, mv = [], 0
     for si in range(len(SCENES)):
-        a, b = cuts[si], cuts[si + 1]
-        sub = subject_centre(ROOT / "plates" / f"{si+1:02d}" / "depth.png")
-        n = max(1, round((b - a) / FPS / SHOT))       # one camera move per SHOT seconds (env SHOT, default 3.5)
-        inner = []
-        for j in range(1, n):
-            tgt = (a + (b - a) * j / n) / FPS
-            cand = [g for g in gaps if abs(g[0] - tgt) < min(1.8, SHOT * 0.4) and a / FPS + 1.2 < g[0] < b / FPS - 1.2]
-            t = max(cand, key=lambda g: g[1])[0] if cand else tgt
-            inner.append(round(t * FPS))
-        edges = [a]
-        for e in sorted(set(inner)) + [b]:                 # no shot shorter than ~60% of SHOT (min 1.8 s)
-            if e - edges[-1] < max(1.8, SHOT * 0.6) * FPS and e != b: continue
-            if e == b and len(edges) > 1 and e - edges[-1] < max(1.8, SHOT * 0.6) * FPS: edges.pop()
-            edges.append(e)
-        for j in range(len(edges) - 1):
-            # wide move, then a punch-in on the subject, then another move, then the far detail: the eye gets a new
-            # framing every few seconds instead of one long drift over the same drawing
-            if j % 4 == 1: name = "detail"
-            elif j % 4 == 3: name = "detail-far"
-            else: name = MOVES[mv % len(MOVES)]
-            mv += 1
-            shots.append(dict(scene=si + 1, id=f"s{si+1:02d}_{j+1}", f0=edges[j], f1=edges[j + 1],
-                              preset="push-in" if name.startswith("detail") else name, kind=name,
-                              params=move_params(name, sub, mv)))
+        k = 0
+        for plate, a, b in segments(si, cuts[si], cuts[si + 1], words):
+            sub = subject_centre(ROOT / "plates" / plate / "depth.png")
+            n = max(1, round((b - a) / FPS / SHOT))       # one camera move per SHOT seconds (env SHOT, default 3.5)
+            inner = []
+            for j in range(1, n):
+                tgt = (a + (b - a) * j / n) / FPS
+                cand = [g for g in gaps if abs(g[0] - tgt) < min(1.8, SHOT * 0.4) and a / FPS + 1.2 < g[0] < b / FPS - 1.2]
+                t = max(cand, key=lambda g: g[1])[0] if cand else tgt
+                inner.append(round(t * FPS))
+            edges = [a]
+            for e in sorted(set(inner)) + [b]:                 # no shot shorter than ~60% of SHOT (min 1.8 s)
+                if e - edges[-1] < max(1.8, SHOT * 0.6) * FPS and e != b: continue
+                if e == b and len(edges) > 1 and e - edges[-1] < max(1.8, SHOT * 0.6) * FPS: edges.pop()
+                edges.append(e)
+            for j in range(len(edges) - 1):
+                # wide move, then a punch-in on the subject, then another move, then the far detail: the eye gets a new
+                # framing every few seconds instead of one long drift over the same drawing
+                if j % 4 == 1: name = "detail"
+                elif j % 4 == 3: name = "detail-far"
+                else: name = MOVES[mv % len(MOVES)]
+                mv += 1; k += 1
+                shots.append(dict(scene=si + 1, plate=plate, id=f"s{si+1:02d}_{k}", f0=edges[j], f1=edges[j + 1],
+                                  preset="push-in" if name.startswith("detail") else name, kind=name,
+                                  params=move_params(name, sub, mv)))
     json.dump(shots, open(WORK / "shots.json", "w"), indent=1)
+    # owner's rule: a picture that would stay over 12 s gets a second drawing, a Flow clip or a full-frame graphic
+    ep = json.load(open(ROOT / "episode.json")) if (ROOT / "episode.json").exists() else {}
+    full = {"stat", "dots", "timeline", "quote", "kinetic", "board", "chart", "map"}
+    broken = {x["scene"] for x in ep.get("motion", [])} | {x["scene"] for x in ep.get("graphics", []) if x["tpl"] in full}
+    run = {}
+    for s in shots: run[(s["scene"], s["plate"])] = run.get((s["scene"], s["plate"]), 0) + (s["f1"] - s["f0"]) / FPS
+    long = [f"{p} ({d:.0f}s)" for (sc, p), d in run.items() if d > (16 if sc in broken else 12)]
+    if long: print("LONG PICTURES, add an alt / clip / graphic:", ", ".join(long))
     print(f"{len(shots)} shots, avg {sum(s['f1']-s['f0'] for s in shots)/len(shots)/FPS:.1f}s")
 
 
@@ -205,7 +236,7 @@ def render(first=1, last=None):
             d = (s["f1"] - s["f0"]) / FPS
             (p / "assets" / "scenes" / s["id"]).mkdir(parents=True)
             for f in ("plate.jpg", "depth.png"):
-                os.link(ROOT / "plates" / f"{si:02d}" / f, p / "assets" / "scenes" / s["id"] / f)
+                os.link(ROOT / "plates" / s.get("plate", f"{si:02d}") / f, p / "assets" / "scenes" / s["id"] / f)
             r = subprocess.run(["python3", "-I", str(SK / "make_scene.py"), "--project", str(p), "--id", s["id"],
                                 "--duration", f"{d:.2f}", "--size", f"{W}x{H}", "--preset", s["preset"],
                                 "--mood", "none", "--params", json.dumps(s["params"])],
