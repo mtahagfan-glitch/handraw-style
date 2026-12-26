@@ -109,7 +109,7 @@ Watch every music change and the first 2 minutes before exporting.
 
 ## 5. Export
 
-`INTRO=intro_short.mp4 bash "$SK/scripts/final.sh" parallax_real <slug>` (3.6 s intro; the 13.8 s `intro_final.mp4` stays the default) → hook + intro + story at 2560×1440 (YouTube gives 1440p
+`bash "$SK/scripts/final.sh" parallax_real <slug>` (uses `intro_orange.mp4`, 3.4 s, the intro the owner approved for every video; `INTRO=<file>` overrides) → hook + intro + story at 2560×1440 (YouTube gives 1440p
 uploads its better codec, so even 1080p viewers see a sharper picture), shifted `.srt`, `<slug>_times.json`
 (chapter times), and `<slug>_1440p_hevc.mp4` under 400 MB for sending. Disk is small: delete superseded renders.
 
