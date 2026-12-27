@@ -1,6 +1,6 @@
 # General Skills — كل المهارات من مستودعاتي
 
-مجموعة 108 مهارات جُمعت من 6 مستودعات وكل فروعها. لكل مهارة أُخذت أحدث نسخة؛ والنسخ المتطابقة بين الفروع/المستودعات دُمجت في نسخة واحدة.
+مجموعة 110 مهارات جُمعت من 6 مستودعات وكل فروعها. لكل مهارة أُخذت أحدث نسخة؛ والنسخ المتطابقة بين الفروع/المستودعات دُمجت في نسخة واحدة.
 
 ## طريقة الاستخدام
 - انسخ مجلد المهارة إلى `.claude/skills/` في أي مشروع، أو إلى `~/.claude/skills/` لتكون متاحة في كل مشاريعك.
@@ -140,6 +140,7 @@
 
 | المهارة | الوصف | المصدر |
 |---|---|---|
+| [`story-writer`](story-writer/SKILL.md) | كاتب ومحرر قصص ومحتوى: إطار مناسب، خمس افتتاحيات، مسودة، مراجعة صارمة، تقييم من 100 | نظام كتابة من المالك، ومبادئ عشرة كتب (مصادرها داخل المهارة) |
 | [`audit-channel-risk`](audit-channel-risk/SKILL.md) | فحص خطر إيقاف الربح/إغلاق القناة (TubeLab) | TubeLabHQ/youtube-research-skills (MIT) |
 | [`comment-mining`](comment-mining/SKILL.md) | تحليل تعليقات الجمهور (TubeLab) | TubeLabHQ/youtube-research-skills (MIT) |
 | [`niche-bending`](niche-bending/SKILL.md) | نقل فورمات ناجح لسوق جديد (TubeLab) | TubeLabHQ/youtube-research-skills (MIT) |
