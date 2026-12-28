@@ -24,6 +24,7 @@ Lessons from the first two episodes are in [references/lessons.md](references/le
   cloud IPs get YouTube's bot check.
 - Structure every long video: **hook (≤30 s, the most dramatic moment, told out of order) → channel intro → story**.
   The hook ends on a question; the story answers it at the end.
+- Words follow the shared writing skill `story-writer` (one copy, `general-skills` repo, branch `main`, folder `story-writer`): its simplicity rule, long-video section and checklist for the episode, its short-video section for the shorts. It never changes an approved script.
 - Write for the ear and give the owner a performance copy with delivery marks: [references/narration.md](references/narration.md).
 - Write `scenes.json`: `[{"ar": "<Saudi-dialect narration>", "img": "<English image prompt>"}]`, one drawing per
   scene, a scene every 10–20 s of narration. Image prompts follow the channel style in
