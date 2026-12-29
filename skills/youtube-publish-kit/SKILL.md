@@ -17,13 +17,20 @@ The owner asked for this after every video: do not wait to be asked. Deliver it 
 
 Put 2 to 5 in one `publish.md`.
 
-## Thumbnail
+## Thumbnail: the evidence board (owner's choice, 2026-12-29)
 
-- Generate the picture with the `gpt-image-2` skill at `landscape_16_9`, quality `high`, in the video's own illustration style, with **no text in the image** and one third left dark and empty for the headline.
-- One subject, one idea, readable at phone size. People are stylized, never a real person's likeness.
-- Add the headline yourself with Skia's paragraph shaper (the same method as `skills/cinematic-film/scripts/engine.py`), so Arabic letters join. Font: Lalezar. White for the first line, red for the punch word, yellow for a small third line, each with a thick black outline.
-- At most five words in total, and they must not repeat the title: the thumbnail says what the title leaves out.
-- Look at the result before sending it.
+Default for every long episode of «حبر وسالفة». Look at [evidence-board/example.jpg](evidence-board/example.jpg) first.
+
+- **Board**: brown cork, warm light, dark edges, the right third falling to black for the headline.
+- **One hero**: a face from the episode's drawings in black and white, the biggest thing on the board, a hand-drawn red ring around it. Nobody accused but not convicted goes in the ring.
+- **Four or five clues** around it from the episode's own drawings, printed as photos: the odd object, a torn map of the two places, a note card with the one number, the key event. Red threads and pins join them and **never cross the face**. Only the key object keeps its strong colour.
+- **Headline** on the right: a short question, two to four words on three lines, white, **Amiri Bold**, clear of the pictures and of YouTube's duration badge (bottom right corner).
+- **Channel mark**: the intro's orange brush stroke (242, 98, 22) behind one word of the headline. It sets us apart from other channels that use boards (on trial until the owner confirms it).
+- The video title completes the headline with the number or the consequence and does not repeat it.
+- A picture must not say something false: a missing object is a photo with a question mark, not an item in an evidence bag.
+- How: copy `evidence-board/example_blue_diamond.py` and `map.json` into `output/<episode>/thumb/`, change the crops, clues, map view and `LINES`. Drawn by code, so a draft costs nothing. For the final, upscale the hero drawing only (paid: ask first).
+- Check at 320 px wide beside the previous thumbnails: the headline and the face must still read. 2560x1440, JPEG under 2 MB.
+- An episode with no mystery or crime can use the older look: one drawing, one third dark, Lalezar headline.
 
 ## Title
 

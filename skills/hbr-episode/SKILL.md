@@ -10,7 +10,7 @@ Shared channel assets live in `output/channel/` (intro, music library, SFX libra
 **Back up after every stage** (drawings, recording, Flow clips, music, final): `bash "$SK/scripts/backup_assets.sh" <episode> [channel]`.
 `output/` is gitignored and the cloud container can be replaced without warning (Dec 2026: a whole episode's drawings,
 the intro, the music and SFX libraries were lost). Restore with `git clone --depth 1 -b hbr-assets` of general-skills.
-**Video text font: Amiri** (`assets/fonts/`, used by `mg.py` and `shorts.py`). Lalezar stays for thumbnails only.
+**Video text font: Amiri** (`assets/fonts/`, used by `mg.py` and `shorts.py`). Thumbnail headlines are Amiri Bold too (Lalezar only in the older look).
 Lessons from the first two episodes are in [references/lessons.md](references/lessons.md): read it first.
 
 ## 0. Pick the story and plan the episode
@@ -130,8 +130,7 @@ over captions) shows up on these frames.
 ## 6. Publish kit, thumbnail, shorts
 
 - `youtube-publish-kit` skill: thumbnail, 3 titles, description, chapters (from `<slug>_times.json`), tags.
-  Thumbnail at **2560×1440**: upscale the drawing with SeedVR, then draw the headline with Skia at that size
-  (JPEG ≤ 2 MB).
+  Thumbnail at **2560×1440** in the evidence-board style (owner's choice, Dec 2026): see that skill (JPEG ≤ 2 MB).
 - Shorts: `python3 "$SK/scripts/shorts.py" parallax_real parallax_real_25d.mp4 shorts_hd` (1440×2560, burned
   captions, end card «القصة كاملة في القناة») + `captions.md`. Better: render the short's scenes natively
   vertical ([vertical-shorts](references/vertical-shorts.md)).
