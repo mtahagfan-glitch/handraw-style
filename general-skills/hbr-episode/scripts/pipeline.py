@@ -191,6 +191,13 @@ def plan():
                 shots.append(dict(scene=si + 1, plate=plate, id=f"s{si+1:02d}_{k}", f0=edges[j], f1=edges[j + 1],
                                   preset="push-in" if name.startswith("detail") else name, kind=name,
                                   params=move_params(name, sub, mv)))
+    # "moves": [{"scene": 1, "img": "01b", "zoom": [1.05, 1.09], "cx": [0.5, 0.5]}] in episode.json: a fixed camera for a
+    # drawing that must stay whole (a row of five things the voice counts)
+    epj = json.load(open(ROOT / "episode.json")) if (ROOT / "episode.json").exists() else {}
+    for m in epj.get("moves", []):
+        for s in shots:
+            if s["scene"] == m["scene"] and s["plate"] == m["img"]:
+                s.update(preset="push-in", kind="fixed"); s["params"].update({k: v for k, v in m.items() if k not in ("scene", "img")})
     json.dump(shots, open(WORK / "shots.json", "w"), indent=1)
     # owner's rule: a picture that would stay over 12 s gets a second drawing, a Flow clip or a full-frame graphic
     ep = json.load(open(ROOT / "episode.json")) if (ROOT / "episode.json").exists() else {}
