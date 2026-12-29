@@ -191,13 +191,21 @@ def plan():
                 shots.append(dict(scene=si + 1, plate=plate, id=f"s{si+1:02d}_{k}", f0=edges[j], f1=edges[j + 1],
                                   preset="push-in" if name.startswith("detail") else name, kind=name,
                                   params=move_params(name, sub, mv)))
-    # "moves": [{"scene": 1, "img": "01b", "zoom": [1.05, 1.09], "cx": [0.5, 0.5]}] in episode.json: a fixed camera for a
-    # drawing that must stay whole (a row of five things the voice counts)
+    # "moves" in episode.json: set one shot's camera by hand after LOOKING at the first render (a head pushed out of the
+    # frame, a row of five things the voice counts that must stay whole):
+    #   {"shot": "s35_1", "img": "12", "end": 3.5, "cx": [.58, .57], "cy": [.46, .45], "zoom": [1.25, 1.32]}
+    # "img" shows another plate, "end" moves the cut to that second of the scene. Delete video/NN.mp4, plan, render again.
     epj = json.load(open(ROOT / "episode.json")) if (ROOT / "episode.json").exists() else {}
+    byid = {s["id"]: s for s in shots}
     for m in epj.get("moves", []):
-        for s in shots:
-            if s["scene"] == m["scene"] and s["plate"] == m["img"]:
-                s.update(preset="push-in", kind="fixed"); s["params"].update({k: v for k, v in m.items() if k not in ("scene", "img")})
+        s = byid[m["shot"]]; q = s["params"]
+        s.update(preset="push-in", kind="by-hand"); s["plate"] = m.get("img", s["plate"])
+        q.update({"sx": [-.01, .01], "sy": [0, 0], "focus": .5}); q.update({k: m[k] for k in ("cx", "cy", "zoom", "sx", "sy", "focus") if k in m})
+        for ax, sh in (("cx", "sx"), ("cy", "sy")):
+            q[ax] = [round(safe(c, z, o, q["focus"]), 4) for c, z, o in zip(q[ax], q["zoom"], q[sh])]
+        if "end" in m:
+            nx = next(x for x in shots if x["scene"] == s["scene"] and x["f0"] == s["f1"])
+            s["f1"] = nx["f0"] = min(x["f0"] for x in shots if x["scene"] == s["scene"]) + round(m["end"] * FPS)
     json.dump(shots, open(WORK / "shots.json", "w"), indent=1)
     # owner's rule: a picture that would stay over 12 s gets a second drawing, a Flow clip or a full-frame graphic
     ep = json.load(open(ROOT / "episode.json")) if (ROOT / "episode.json").exists() else {}

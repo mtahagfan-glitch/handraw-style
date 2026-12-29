@@ -24,7 +24,7 @@ scenes = sorted(vdir.glob('[0-9][0-9].mp4'))
 start, t = {}, 0.0
 for p in scenes:
     start[int(p.stem)] = t; t += nframes(p) / FPS
-total = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', video]).decode())
+total = float(subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration', '-of', 'csv=p=0', video]).decode().strip().strip(','))   # the sound can run a little longer than the picture
 
 pts = [(0.04, 'first frame'), (total - 0.08, 'last frame')]
 for s, t0 in start.items():

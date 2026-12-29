@@ -255,14 +255,15 @@ elif a.tpl == 'board':
     # investigation board: paper notes pinned on a dark wall pop in one by one and a red string draws between them (mp4)
     notes = P['notes']; n = len(notes)
     pos = P.get('pos') or ([[.32, .26], [.68, .44], [.32, .62], [.68, .80]] if H > W else [[.82, .34], [.61, .68], [.39, .34], [.18, .68]])[:n]   # right-to-left zigzag
-    nw = (.42 if H > W else .19) * W
+    k = P.get('scale', 1)   # two notes alone on a wide wall: 1.7 fills it
+    nw = (.42 if H > W else .19) * W * k
     cards = ''
     for i, (nt, ns) in enumerate(notes):
         x, y = pos[i]; r = [-4, 3, -2, 5][i % 4]
         cards += (f'<div class="nt" id="n{i}" style="position:absolute;left:{x*W}px;top:{y*H}px;width:{nw}px;transform:translate(-50%,-50%) rotate({r}deg);'
-                  f'background:#ebe7df;padding:{26*u}px {30*u}px;box-shadow:{14*u}px {20*u}px {24*u}px rgba(0,0,0,.55);color:#1b1b1b">'
+                  f'background:#ebe7df;padding:{26*u*k}px {30*u*k}px;box-shadow:{14*u}px {20*u}px {24*u}px rgba(0,0,0,.55);color:#1b1b1b">'
                   f'<div style="position:absolute;top:{-14*u}px;left:50%;width:{90*u}px;height:{30*u}px;margin-left:{-45*u}px;background:rgba(230,225,210,.75);transform:rotate(-3deg)"></div>'
-                  f'<div style="font-size:{62*u}px;color:{RED}">{nt}</div><div style="font-size:{46*u}px;line-height:1.5">{ns}</div>'
+                  f'<div style="font-size:{62*u*k}px;color:{GOLD}">{nt}</div><div style="font-size:{46*u*k}px;line-height:1.5">{ns}</div>'
                   f'<div style="height:{8*u}px;width:60%;margin-top:{14*u}px;background:rgba(0,0,0,.12)"></div></div>')
     pts = ' '.join(f'{pos[i][0]*W},{pos[i][1]*H}' for i in range(n))
     title = f'<div class="c" style="top:{H*.06}px;font-size:{64*u}px;color:{PAPER};background:rgba(0,0,0,.5);display:inline-block;left:50%;right:auto;transform:translateX(-50%);padding:{4*u}px {30*u}px {12*u}px">{P["title"]}</div>' if P.get('title') else ''
@@ -283,7 +284,7 @@ elif a.tpl == 'chart':
     body = (f'<div id="st"></div><svg style="position:absolute;inset:0" width="{W}" height="{H}"><polyline id="ln" points="{pts}" fill="none" stroke="#f2f0ea" '
             f'stroke-width="{8*u}" stroke-linejoin="miter" style="filter:drop-shadow(0 0 {14*u}px rgba(255,255,255,.6))"/></svg>'
             f'<div class="c o" id="lab" style="top:{H*.10}px;font-size:{90*u}px">{P.get("label","")}</div>'
-            f'<div class="o" id="val" style="position:absolute;left:{x1 - 40*u}px;top:{y1 - 190*u}px;font-size:{120*u}px;color:{RED};direction:ltr">{P.get("value","")}</div>')
+            f'<div class="o" id="val" style="position:absolute;left:{x1 - 40*u}px;top:{y0 - (y0-y1)*vals[-1]/mx - 200*u}px;font-size:{120*u}px;color:{GOLD};direction:ltr">{P.get("value","")}</div>')
     js = ("const s=document.getElementById('ln');let L=0;const P=s.points;for(let i=1;i<P.numberOfItems;i++){const a=P.getItem(i-1),b=P.getItem(i);L+=Math.hypot(b.x-a.x,b.y-a.y)}"
           "gsap.set(s,{strokeDasharray:L,strokeDashoffset:L});"
           f"tl.from('#lab',{{opacity:0,y:{30*u},duration:.4}},0.1).to(s,{{strokeDashoffset:0,duration:1.6,ease:'power2.inOut'}},0.3)"
