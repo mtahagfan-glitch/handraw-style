@@ -7,6 +7,8 @@ shorts.json: [{"first": 1, "last": 2, "title": "line 1|line 2", "end": "closing 
   every short opens on a moving shot), then dissolves into the episode picture; the voice runs underneath.
   "end": null (or "loop": true) -> no end card: the last line runs straight back into the first (standalone
   «سالفة في دقيقة» shorts are written to loop; send viewers on with YouTube's "Related video" link instead).
+  "wide": [[2, 4.2, 7.6]] -> [scene, from, to] in seconds of that scene: show the whole 16:9 width there, not the centre
+  crop (a two-card board, a wide stamp, five things in a row lose their sides otherwise). ONLY=1,5 renders just those.
 Captions are big, 2-3 words at a time, the spoken word lit in the channel orange (word times from Whisper's real timings).
 <body_video> is the video BEFORE the intro is inserted (its timing matches <work>/align.json).
 A vertical body video (native 9:16 render) fills the frame; a landscape one sits in the middle over a blurred copy.
@@ -68,6 +70,7 @@ def chunks(sent, t0, t1):
         out.append((' '.join(part), t, t + d)); t += d
     return out
 for n, sh in enumerate(SHORTS, 1):
+    if os.environ.get('ONLY') and str(n) not in os.environ['ONLY'].split(','): continue
     s0, s1 = cuts[sh['first'] - 1], cuts[sh['last']] - 0.15; dur = s1 - s0
     LOOP = sh.get('loop') or sh.get('end', '') is None; E = 0.0 if LOOP else END
     # Encoding -1 below = auto RTL base direction: without it libass orders colour-tagged Arabic words left-to-right
@@ -96,10 +99,11 @@ for n, sh in enumerate(SHORTS, 1):
     OP = sh.get('opener'); OL = float(sh.get('opener_len', 6)); inp = ['-i', VID] + (['-i', OP] if OP else []) + ['-loop', '1', '-i', BRUSH]
     opf = (f"[1:v]trim=0:{OL},setpts=PTS-STARTPTS,fps=25,scale=1440:2560:force_original_aspect_ratio=increase:flags=lanczos,"
            f"crop=1440:2560,format=yuva420p,fade=t=out:st={OL-0.5}:d=0.5:alpha=1[op];[v0][op]overlay=0:0:eof_action=pass[v0o];") if OP else ''
-    f = (f"[0:v]trim={s0:.3f}:{s1:.3f},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration={E},split=2[a][b];"
-         + ("[a]scale=1440:2560:flags=lanczos,unsharp=5:5:0.3:5:5:0[v0];[b]nullsink;" if VERT else
+    WI = '+'.join(f"between(t,{cuts[k-1]+x-s0:.2f},{cuts[k-1]+y-s0:.2f})" for k, x, y in sh.get('wide', [])) or '0'
+    f = (f"[0:v]trim={s0:.3f}:{s1:.3f},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration={E},split=3[a][b][c];"
+         + ("[a]scale=1440:2560:flags=lanczos,unsharp=5:5:0.3:5:5:0[v0];[b]nullsink;[c]nullsink;" if VERT else
          "[a]scale=-2:2560,crop=1440:2560,boxblur=40:5,eq=brightness=-0.35[bg];"
-         "[b]scale=-2:1334:flags=lanczos,crop=1440:1334,unsharp=5:5:0.4:5:5:0[fg];[bg][fg]overlay=0:493[v0];") +
+         f"[b]scale=-2:1334:flags=lanczos,crop=1440:1334,unsharp=5:5:0.4:5:5:0[fg];[bg][fg]overlay=0:493:enable='not({WI})'[v00];[c]scale=1440:-2:flags=lanczos[wd];[v00][wd]overlay=0:755:enable='{WI}'[v0];") +
          opf + brf + f"[v0b]drawbox=enable='gte(t,{dur:.2f})':x=0:y=0:w=iw:h=ih:color=black@0.78:t=fill,ass={ass}:fontsdir={FONTS}:shaping=complex,format=yuv420p[v];"
          f"[0:a]atrim={s0:.3f}:{s1:.3f},asetpts=PTS-STARTPTS,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,afade=t=out:st={dur-(0.15 if LOOP else 0.4):.2f}:d={0.15 if LOOP else 0.4},apad=pad_dur={E}[au]")
     out = f'{OUT}/short{n}.mp4'
