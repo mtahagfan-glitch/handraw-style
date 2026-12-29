@@ -134,6 +134,9 @@ over captions) shows up on these frames.
 - Shorts: `python3 "$SK/scripts/shorts.py" parallax_real parallax_real_25d.mp4 shorts_hd` (1440×2560, burned
   captions, end card «القصة كاملة في القناة») + `captions.md`. Better: render the short's scenes natively
   vertical ([vertical-shorts](references/vertical-shorts.md)).
+- **One channel colour (owner's choice, Dec 2026): the intro's orange (242, 98, 22) with white.** In shorts it is the brush
+  behind «حبر وسالفة», the first title line, the spoken word and the name on the end card; in thumbnails, the brush mark.
+  No yellow. The episode's own accent (`HBR_ACCENT`) stays for the story's drawings and graphics.
 - **7 shorts per episode** (medium length, 45–80 s), posted around the long video, each linked to it.
 - Standalone daily shorts «سالفة في دقيقة» (3–4 a week): [references/daily-shorts.md](references/daily-shorts.md).
 - **Every video and every short opens on a Flow moving shot at 0:00** (owner's rule, Dec 2026: openers that move

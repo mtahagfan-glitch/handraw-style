@@ -7,7 +7,7 @@ shorts.json: [{"first": 1, "last": 2, "title": "line 1|line 2", "end": "closing 
   every short opens on a moving shot), then dissolves into the episode picture; the voice runs underneath.
   "end": null (or "loop": true) -> no end card: the last line runs straight back into the first (standalone
   «سالفة في دقيقة» shorts are written to loop; send viewers on with YouTube's "Related video" link instead).
-Captions are big, 2-3 words at a time, the spoken word lit gold (word times from Whisper's real timings).
+Captions are big, 2-3 words at a time, the spoken word lit in the channel orange (word times from Whisper's real timings).
 <body_video> is the video BEFORE the intro is inserted (its timing matches <work>/align.json).
 A vertical body video (native 9:16 render) fills the frame; a landscape one sits in the middle over a blurred copy.
 """
@@ -16,7 +16,8 @@ from pathlib import Path
 W, VID, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 SHORTS = json.load(open(sys.argv[4] if len(sys.argv) > 4 else 'shorts.json'))
 a = json.load(open(f'{W}/align.json')); cuts = [c / 25 for c in a['cuts']]; S = a['sentences']
-BRUSH = str(Path(__file__).resolve().parents[1] / 'assets' / 'brand' / 'brush_yellow.png'); FONTS = str(Path(__file__).resolve().parents[1] / 'assets' / 'fonts'); os.makedirs(OUT, exist_ok=True)   # Amiri = channel video font
+BRUSH = str(Path(__file__).resolve().parents[1] / 'assets' / 'brand' / 'brush_orange.png'); FONTS = str(Path(__file__).resolve().parents[1] / 'assets' / 'fonts'); os.makedirs(OUT, exist_ok=True)
+ORANGE = '1662F2'   # ASS is BGR: (242, 98, 22), the one channel colour (intro, thumbnail mark, shorts); text font: Amiri
 END = 3.0
 wh = subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','csv=p=0',VID]).decode().split(',')
 VERT = int(wh[1]) > int(wh[0])
@@ -49,13 +50,13 @@ def words(sent, t0, t1):
     st = [max(st[:i + 1]) for i in range(len(st))]           # keep them in order
     return [(x, st[i], st[i + 1] if i + 1 < len(w) else ww[-1]['end']) for i, x in enumerate(w)]
 def karaoke(sent, t0, t1):
-    """2-3 word groups; one event per word with that word in gold, the rest white"""
+    """2-3 word groups; one event per word with that word in the channel orange, the rest white"""
     ws = words(sent, t0, t1); ev_ = []; i = 0
     while i < len(ws):
         k = 3 if len(ws) - i not in (4,) else 2
         grp = ws[i:i + k]
         for j, (_, a_, b_) in enumerate(grp):
-            txt = ' '.join((r'{\c&H0000D7FF&}' + g[0] + r'{\c&H00FFFFFF&}') if jj == j else g[0] for jj, g in enumerate(grp))
+            txt = ' '.join(('{\\c&H00' + ORANGE + '&}' + g[0] + r'{\c&H00FFFFFF&}') if jj == j else g[0] for jj, g in enumerate(grp))
             ev_.append((txt, a_, b_))
         i += k
     return ev_
@@ -74,22 +75,22 @@ for n, sh in enumerate(SHORTS, 1):
          "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
          "Style: Title,Amiri,270,&H00FFFFFF,&H0,&H00000000,&H0,-1,0,0,0,100,100,0,0,1,6,0,8,60,60,150,-1",
          "Style: Cap,Amiri,330,&H00FFFFFF,&H0,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,8,3,8,40,40,1330,-1",
-         "Style: Brand,Amiri,120,&H00141414,&H0,&H00000000,&H0,-1,0,0,0,100,100,0,0,1,0,0,2,60,60,120,-1",   # dark text on the yellow brush stroke
+         "Style: Brand,Amiri,120,&H00FFFFFF,&H0,&H00141414,&H0,-1,0,0,0,100,100,0,0,1,2,0,2,60,60,120,-1",   # white text on the orange brush stroke, as in the intro
          "Style: End,Amiri,220,&H00FFFFFF,&H0,&H00000000,&H0,-1,0,0,0,100,100,0,0,1,7,0,5,60,60,0,-1",
          "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
     ev = lambda st, a_, b_, t: L.append(f"Dialogue: 0,{ts(a_)},{ts(b_)},{st},,0,0,0,,{t}")
     # libass fits ascent+descent into Fontsize and Amiri's are tall, so its glyphs come out ~57% of a normal font: sizes are big on purpose: place the two title lines by hand
     for j, line in enumerate(sh['title'].split('|')[:2]):
-        ev('Title', 0, dur, (r'{\an8\pos(540,-20)\c&H00D7FF&}' if j == 0 else r'{\an8\pos(540,165)\fs200}') + line)
+        ev('Title', 0, dur, (r'{\an8\pos(540,-20)\c&H' + ORANGE + '&}' if j == 0 else r'{\an8\pos(540,165)\fs200}') + line)
     ev('Brand', 0, dur, 'حبر وسالفة')
     for x in S:
         if sh['first'] - 1 <= x['scene'] <= sh['last'] - 1:
             for txt, t0, t1 in karaoke(x['text'], x['start'] - s0, x['end'] - s0):
                 if t1 > 0 and t0 < dur: ev('Cap', max(0, t0), min(dur, t1), txt)
     acc = os.environ.get('HBR_ACCENT', '#e61e1e').lstrip('#'); acc = '&H' + acc[4:6] + acc[2:4] + acc[0:2] + '&'   # ASS is BGR
-    if not LOOP: ev('End', dur, dur + END, sh.get('end', '') + r'\N{\c' + acc + r'}القصة كاملة في القناة\N{\c&H00D7FF&\fs150}حبر وسالفة')
+    if not LOOP: ev('End', dur, dur + END, sh.get('end', '') + r'\N{\c' + acc + r'}القصة كاملة في القناة\N{\c&H' + ORANGE + r'&\fs150}حبر وسالفة')
     ass = f'{OUT}/short{n}.ass'; open(ass, 'w').write('\n'.join(L) + '\n')
-    # channel brand: yellow brush stroke behind «حبر وسالفة» at the bottom (input after the opener)
+    # channel brand: orange brush stroke behind «حبر وسالفة» at the bottom (input after the opener)
     bi = 2 if sh.get('opener') else 1
     brf = f"[{bi}:v]scale=360:150[br];[{'v0o' if sh.get('opener') else 'v0'}][br]overlay=540:2258:shortest=1:enable='lt(t,{dur:.2f})'[v0b];"
     OP = sh.get('opener'); OL = float(sh.get('opener_len', 6)); inp = ['-i', VID] + (['-i', OP] if OP else []) + ['-loop', '1', '-i', BRUSH]
