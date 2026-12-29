@@ -50,6 +50,9 @@ Lessons from the first two episodes are in [references/lessons.md](references/le
 3. Upscale: `python3 "$SK/scripts/upscale.py" imgs/ plates/` (SeedVR on fal → `plates/NN/plate.jpg` 2560×1440).
 4. Depth: `bash "$SK/../parallax/scripts/depth.sh" plates/NN/plate.jpg plates/NN/depth.png` per scene.
 
+No fal credit for SeedVR? `python3 "$SK/scripts/upscale_free.py" plates imgs/16.png ...` does it on the CPU for nothing, close enough to mix
+with SeedVR plates in one episode. (`upscale.py` falls back to plain Lanczos, which is softer: its log says `local`.)
+
 ## 2. Voice
 
 The owner records the narration (their own voice is the channel's voice) and sends `real/raw.m4a`.
@@ -139,8 +142,8 @@ over captions) shows up on these frames.
   captions, end card «القصة كاملة في القناة») + `captions.md`. Better: render the short's scenes natively
   vertical ([vertical-shorts](references/vertical-shorts.md)).
 - **One channel colour (owner's choice, Dec 2026): the intro's orange (242, 98, 22) with white.** In shorts it is the brush
-  behind «حبر وسالفة», the first title line, the spoken word and the name on the end card; in thumbnails, the brush mark.
-  No yellow. The episode's own accent (`HBR_ACCENT`) stays for the story's drawings and graphics.
+  behind «حبر وسالفة», the first title line, the spoken word and the name on the end card; in thumbnails, the brush mark; in the video,
+  the big numbers and lines of the graphics. No yellow. The episode's own accent (`HBR_ACCENT`) stays for the story's drawings and graphics.
 - **7 shorts per episode** (medium length, 45–80 s), posted around the long video, each linked to it.
 - Standalone daily shorts «سالفة في دقيقة» (3–4 a week): [references/daily-shorts.md](references/daily-shorts.md).
 - **Every video and every short opens on a Flow moving shot at 0:00** (owner's rule, Dec 2026: openers that move

@@ -46,7 +46,7 @@ ap = argparse.ArgumentParser(); ap.add_argument('tpl'); ap.add_argument('params'
 ap.add_argument('--size', default='1920x1080'); ap.add_argument('--dur', type=float, default=4.0)
 a = ap.parse_args(); P = json.loads(a.params); W, H = map(int, a.size.split('x')); D = a.dur
 ALPHA = a.out.endswith(('.webm', '.mov'))
-GOLD, PAPER, INK = '#ffd23f', '#efe6d2', '#141414'
+GOLD, PAPER, INK = '#f26216', '#efe6d2', '#141414'
 RED = os.environ.get('HBR_ACCENT', '#e0312a')   # episode accent: HBR_ACCENT=#2f6bff for a blue episode
 BG = 'transparent' if ALPHA else f'radial-gradient(ellipse at 50% 45%, #2a2621 0%, #0f0e0c 75%)'
 
