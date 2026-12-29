@@ -85,6 +85,10 @@ HOLD=[(h['scene']-1,norm(h['word']),h['len']) for h in EP.get('holds',[])]   # e
 cuts=[0]; sil(0.2); removed=0.0
 for i in range(len(sc)):
     js=list(range(first[i],last[i]+1)); qi=quiet(first[i]-1,js[0]) if js[0] else None; a=qi[1]-PRE if qi else W[js[0]]['start']-PRE
+    if not js[0]:                                # the recording's first sound, not Whisper's first word time (late: it clipped the first letter)
+        f=int(W[0]['start']*100)
+        while f>0 and not _q[max(0,f-8):f].all(): f-=1
+        a=f/100-PRE
     for j,k in zip(js,js[1:]):
         q=quiet(j,k); h=next((h for h in HOLD if h[0]==i and norm(W[k]['text']).startswith(h[1])),None)
         if h:
