@@ -3,7 +3,7 @@ import json, math, sys, numpy as np, cv2, skia
 W, H = 2560, 1440
 rng = np.random.default_rng(7)
 I = '../imgs/'; FONT = '/home/user/handraw-style/output/channel/fonts/Amiri-Bold.ttf'
-OUT = sys.argv[1] if len(sys.argv) > 1 else 'thumb_board_v2.jpg'
+OUT = sys.argv[1] if len(sys.argv) > 1 else 'thumb_board_v3.jpg'
 LINES = ['وين', 'الماسة', 'الزرقاء؟']
 
 def noise(s, seed):
@@ -129,7 +129,7 @@ photo(crop('49.png', 130, 0, 420, 330, 470, 1.9, .85), 285, 350, -4)
 riyadh, bangkok = [(p.x(), p.y()) for p in torn_map(405, 1080, 3)]
 photo(crop('27.png', 60, 110, 560, 420, 430, 1.7, .85), 1500, 1105, 4)
 note('91 كيلو', 1480, 640, 6, 480, 280)
-hero = crop('04.png', 494, 26, 212, 262, 690, 1.42, .9, keep_blue=False)
+hero = crop('../thumb/04_x3.png', 494*3, 26*3, 212*3, 262*3, 690, 1.42, .9, keep_blue=False)      # SeedVR 3x of imgs/04.png
 photo(hero, 880, 520, 4.5, 14)
 gem = crop('01.png', 585, 262, 270, 206, 520, 1.55, .85, tone=(1.18, .95, .82))
 photo(gem, 990, 1165, -6)
