@@ -9,9 +9,11 @@ W="${TMPDIR:-/tmp}/hbr-assets"; REPO=https://github.com/mtahagfan-glitch/general
 [ -d "$W/.git" ] || git clone -q --depth 1 -b hbr-assets "$REPO" "$W"
 git -C "$W" pull -q --depth 1 origin hbr-assets || true
 copy() { mkdir -p "$W/$1"; (cd "$OUT/$1" && tar cf - --exclude plates --exclude parallax_real --exclude video --exclude video_comp \
-  --exclude final_hd --exclude qa --exclude qa_flow --exclude tmp --exclude '*_25d.mp4' --exclude '*_1440p.mp4' --exclude voice16k.wav --exclude clean.wav --exclude 'work-*' --exclude '.hf-*' --exclude '*_raw.wav' \
+  --exclude final_hd --exclude qa --exclude qa_flow --exclude tmp --exclude '*_25d*.mp4' --exclude '*_1440p.mp4' --exclude voice16k.wav --exclude clean.wav --exclude 'work-*' --exclude '.hf-*' --exclude '*_raw.wav' \
   --exclude '*_1440p_hevc.mp4' --exclude 'shorts_hd' --exclude 'flow_pack.zip' .) | (cd "$W/$1" && tar xf -); }
 copy "$EP"; [ "${2:-}" = channel ] && copy channel
 cd "$W" && git add -A && { git diff --cached --quiet || git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "backup: $EP${2:+ + channel}"; }
-git -c push.negotiate=true push -q origin hbr-assets 2>&1 | grep -v -i negotiat || true
+git -c push.negotiate=true push -q origin hbr-assets || true
+git fetch -q --depth 1 origin hbr-assets
+[ "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" ] || { echo "BACKUP FAILED: not on GitHub (a file over 100 MB?)"; exit 1; }
 echo "backed up $EP${2:+ + channel} -> general-skills@hbr-assets"
