@@ -111,6 +111,14 @@ print('sfx', used)
 x = (np.clip(buf, -1, 1) * 32767).astype('<i2')
 w = wave.open(f'{W}/sfx.wav', 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(np.repeat(x, 2).tobytes()); w.close()
 
+# "music_drops": [{"scene": 18, "word": "قرابة" | "at": 0, "before": 1.8, "after": 0.3}]: the music goes silent around a strong moment
+DROP = ''
+for d in EP.get('music_drops', []):
+    s0 = cuts[d['scene'] - 1]; s1 = cuts[d['scene']] if d['scene'] < len(cuts) else total
+    t = next((w['start'] for w in a['words'] if s0 - 0.1 <= w['start'] < s1 and same_word(d['word'], w['text'])), None) if 'word' in d else s0 + d.get('at', 0)
+    if t is None: print('music drop word not found', d['word']); continue
+    p, q = t - d.get('before', 1.6), t + d.get('after', 0.2)
+    DROP += f",volume='1-min(1,max(0,min((t-{p:.2f})/0.25,({q + 0.8:.2f}-t)/0.8)))':eval=frame"
 def track(f):
     for p in (Path(f), CH / 'music' / f):
         if p.exists(): return str(p)
@@ -135,7 +143,7 @@ for i, m in enumerate(MUS):
     f += (f"[{idx}:a]aresample={SR},aformat=channel_layouts=stereo,atrim={off0:.2f}:{off0+d:.2f},asetpts=PTS-STARTPTS,"
           f"afade=t=in:d={fi},afade=t=out:st={d-fo:.2f}:d={fo},volume={m.get('gain',1.0)},adelay={int(s0*1000)}|{int(s0*1000)}[m{i}];")
     labs.append(f'[m{i}]')
-f += (f"{''.join(vox)}amix=inputs={len(vox)}:normalize=0[vc];{''.join(labs)}amix=inputs={len(labs)}:normalize=0,volume={MUSIC_BUS}[m];"
+f += (f"{''.join(vox)}amix=inputs={len(vox)}:normalize=0[vc];{''.join(labs)}amix=inputs={len(labs)}:normalize=0,volume={MUSIC_BUS}{DROP}[m];"
       f"[vc]asplit=2[v1][v2];[m][v1]sidechaincompress=threshold=0.03:ratio=3:attack=30:release=600[duck];"
       f"[v2][duck][1:a]amix=inputs=3:normalize=0,volume=0.5dB,atrim=0:{total:.2f},alimiter=limit=0.84:level=false[out]")
 subprocess.run(['ffmpeg', '-v', 'error', '-y', *inp, '-filter_complex', f, '-map', '[out]', '-ar', str(SR), '-c:a', 'pcm_s16le',

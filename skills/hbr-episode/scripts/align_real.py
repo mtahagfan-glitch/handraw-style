@@ -70,14 +70,30 @@ def add(a,b):
 def sil(d):
     global pos
     out.append(np.zeros(int(d*SR),np.float32)); pos+=int(d*SR)/SR
+_fr=x[:len(x)//480*480].reshape(-1,480)/32768; _q=20*np.log10(np.sqrt((_fr**2).mean(1))+1e-9)<-38     # quiet 10 ms frames
+def quiet(j,k):
+    """longest silence between word j and word k, read from the sound itself: Whisper's word ends drift by up to a second,
+    and cutting on them clips syllables. None when the two words run together."""
+    a=int((W[j]['start']+0.08)*100); b=min(len(_q),int((W[k]['start']+0.25)*100)); best=(0,0); s=None
+    for f in range(a,b+1):
+        if f<b and _q[f]: s=f if s is None else s
+        elif s is not None:
+            if f-s>best[1]-best[0]: best=(s,f)
+            s=None
+    return (best[0]/100,best[1]/100) if best[1]-best[0]>=6 else None
+HOLD=[(h['scene']-1,norm(h['word']),h['len']) for h in EP.get('holds',[])]   # episode.json "holds": a silence of "len" s before a word
 cuts=[0]; sil(0.2); removed=0.0
 for i in range(len(sc)):
-    js=list(range(first[i],last[i]+1)); a=W[js[0]]['start']-PRE
+    js=list(range(first[i],last[i]+1)); qi=quiet(first[i]-1,js[0]) if js[0] else None; a=qi[1]-PRE if qi else W[js[0]]['start']-PRE
     for j,k in zip(js,js[1:]):
-        g=W[k]['start']-W[j]['end']
-        if g>MAXPAUSE and not speechy(W[j]['end'],W[k]['start']):
-            add(a,W[j]['end']+KEEP/2); a=W[k]['start']-KEEP/2; removed+=g-KEEP
-    add(a,W[js[-1]]['end']+POST)
+        q=quiet(j,k); h=next((h for h in HOLD if h[0]==i and norm(W[k]['text']).startswith(h[1])),None)
+        if h:
+            q=q or (W[k]['start']-0.04,W[k]['start']-0.02); HOLD.remove(h); print(f'hold {h[2]}s before',W[k]['text'],'had',round(q[1]-q[0],2))
+            add(a,q[0]+0.08); sil(max(0.1,h[2]-0.16)); a=q[1]-0.08
+        elif q and q[1]-q[0]>MAXPAUSE:
+            add(a,q[0]+KEEP/2); a=q[1]-KEEP/2; removed+=q[1]-q[0]-KEEP
+    qi=quiet(js[-1],last[i]+1) if last[i]+1<len(W) else None
+    add(a,(qi[0] if qi else W[js[-1]]['end'])+POST)
     if i<len(sc)-1:
         sil(GAP+EXTRA.get(i+1,0.0)); cuts.append(round((pos-GAP-EXTRA.get(i+1,0.0)+CUT_AFTER+EXTRA.get(i+1,0.0))*25))
     else: sil(1.0)
@@ -97,5 +113,6 @@ import os; os.makedirs('parallax_real',exist_ok=True)
 y=np.concatenate(out); y=(np.clip(y,-32768,32767)).astype('<i2')
 o=wave.open('parallax_real/voice.wav','wb'); o.setnchannels(2); o.setsampwidth(2); o.setframerate(SR); o.writeframes(np.repeat(y,2).tobytes()); o.close()
 WD=[{'text':W[j]['text'],'start':T(W[j]['start']),'end':T(W[j]['end'])} for j in range(first[0],last[len(sc)-1]+1)]
+if HOLD: print('HOLD WORDS NOT FOUND',HOLD)
 json.dump({'sentences':S,'cuts':cuts,'words':WD,'total':total},open('parallax_real/align.json','w'),ensure_ascii=False,indent=1)
 print(f'total {total/60:.2f} min (raw {len(x)/SR/60:.2f}), pauses removed {removed:.0f}s')

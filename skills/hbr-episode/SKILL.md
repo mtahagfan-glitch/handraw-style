@@ -55,6 +55,10 @@ Lessons from the first two episodes are in [references/lessons.md](references/le
 The owner records the narration (their own voice is the channel's voice) and sends `real/raw.m4a`.
 - Word timings: ElevenLabs Scribe (`creative_transcribe_audio`) → `real/stt.json`, or Whisper via
   `npx hyperframes transcribe`. Ask before spending ElevenLabs credits.
+- Then re-time the words: `python3 "$SK/scripts/word_times.py"` (short windows, free). A long Whisper pass drifts by up to a
+  second and squeezes sentences; cuts, captions and picture changes all land on these times.
+- A strong moment: `"holds": [{"scene": 18, "word": "قرابة", "len": 1.6}]` (silence before a word) and
+  `"music_drops"` (the music goes silent there, see `mix.py`) in `episode.json`.
 - Pickups (scenes recorded later, or a take of an older script): `python3 "$SK/scripts/splice_takes.py" splice_plan.json`
   stitches main take + pickup into `real/raw.m4a` + `real/stt.json` in script order (scenes found by their words,
   pickup level matched to the main take), then align as usual. Check `align_real.py --check` per scene first: a low
