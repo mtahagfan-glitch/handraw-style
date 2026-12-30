@@ -10,7 +10,7 @@ Shared channel assets live in `output/channel/` (intro, music library, SFX libra
 **Back up after every stage** (drawings, recording, Flow clips, music, final): `bash "$SK/scripts/backup_assets.sh" <episode> [channel]`.
 `output/` is gitignored and the cloud container can be replaced without warning (Dec 2026: a whole episode's drawings,
 the intro, the music and SFX libraries were lost). Restore with `git clone --depth 1 -b hbr-assets` of general-skills.
-**Video text font: Amiri** (`assets/fonts/`, used by `mg.py` and `shorts.py`). Thumbnail headlines are Amiri Bold too (Lalezar only in the older look).
+**Font: Thmanyah, the owner's default for all work since 30 Dec 2026** (`scripts/brand_fonts.py`, used by `mg.py` and `shorts.py`): **Thmanyah Sans** for captions and on-screen text, **Serif Display** for titles and thumbnail headlines, **Serif Text** for long text such as quotes. The files are free to use but not to upload or share: keep them only in `output/channel/fonts/thmanyah/`, never in Git; if they are missing, ask the owner for the zip instead of switching font. Episodes delivered earlier stay on Amiri: `HBR_FONT=amiri` for a fix inside one of them.
 Lessons from the first two episodes are in [references/lessons.md](references/lessons.md): read it first.
 
 ## 0. Pick the story and plan the episode

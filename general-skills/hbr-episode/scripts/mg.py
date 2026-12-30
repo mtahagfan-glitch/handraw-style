@@ -2,7 +2,7 @@
 
   python3 mg.py <template> '<json params>' <out.webm|out.mp4> [--size 1920x1080] [--dur 4]
 
-Templates (Arabic text is shaped by the browser; font = Amiri Bold from assets/fonts):
+Templates (Arabic text is shaped by the browser; font = Thmanyah, see brand_fonts.py):
   stat      {"num": 8, "suffix": "", "prefix": "", "label": "أهداف في البطولة", "sub": "رقم قياسي"}
             big number counts up, label underneath. Full card on dark paper (mp4) or transparent (webm).
   name      {"name": "كيليان مبابي", "role": "مهاجم فرنسا · 19 سنة"}           lower third, slides in, transparent.
@@ -41,7 +41,8 @@ import argparse, json, os, shutil, subprocess, tempfile
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
-FONT = SKILL / 'assets' / 'fonts' / 'Amiri-Bold.ttf'       # channel font for video text: Amiri
+import brand_fonts as BF   # Thmanyah: Sans for on-screen text (L), Serif Display for titles (T), Serif Text for long text (Q)
+FACES = {'L': BF.SCREEN, 'LB': BF.SCREEN_BLACK, 'T': BF.TITLE, 'Q': BF.TEXT}
 ap = argparse.ArgumentParser(); ap.add_argument('tpl'); ap.add_argument('params'); ap.add_argument('out')
 ap.add_argument('--size', default='1920x1080'); ap.add_argument('--dur', type=float, default=4.0)
 a = ap.parse_args(); P = json.loads(a.params); W, H = map(int, a.size.split('x')); D = a.dur
@@ -50,7 +51,8 @@ GOLD, PAPER, INK = '#f26216', '#efe6d2', '#141414'
 RED = os.environ.get('HBR_ACCENT', '#e0312a')   # episode accent: HBR_ACCENT=#2f6bff for a blue episode
 BG = 'transparent' if ALPHA else f'radial-gradient(ellipse at 50% 45%, #2a2621 0%, #0f0e0c 75%)'
 
-css = f"""@font-face{{font-family:L;src:url(assets/Amiri-Bold.ttf);font-weight:700}}
+css = ''.join(f"@font-face{{font-family:{k};src:url(assets/{v.name});font-weight:700}}" for k, v in FACES.items()) + f"""
+#tt,.tt{{font-family:T}}#q{{font-family:Q}}.w,#num{{font-family:LB}}
 *{{margin:0;padding:0;box-sizing:border-box}}html,body{{width:{W}px;height:{H}px;overflow:hidden;background:{'transparent' if ALPHA else '#0f0e0c'}}}
 #root{{position:relative;width:100%;height:100%;background:{BG};font-family:L;font-weight:700;line-height:1.35;direction:rtl;color:{PAPER}}}
 .c{{position:absolute;left:0;right:0;text-align:center}}
@@ -177,11 +179,12 @@ elif a.tpl == 'stamp':
     # a rubber stamp slams onto the scene, two ink passes misregistered then snapping together (transparent)
     rot = P.get('rot', -8)
     v = min(W, H) / 1080   # size by the short side so a vertical frame doesn't blow the stamp past its edges
-    fs = min(120 * v, (0.84 * W - 164 * v) / (0.52 * len(P['text'])))   # rough Arabic glyph width, keeps the whole stamp in frame
-    one = lambda col, i: (f'<div id="s{i}" style="position:absolute;left:{P.get("x",.5)*W}px;top:{P.get("y",.5)*H}px;transform:translate(-50%,-50%) rotate({rot}deg);'
+    fs = min(120 * v, (0.84 * W - 164 * v) / (0.56 * len(P['text'])))   # rough Arabic glyph width, keeps the whole stamp in frame
+    one = lambda col, i: (f'<div id="s{i}" style="position:absolute;left:{P.get("x",.5)*W}px;top:{P.get("y",.5)*H}px;'
                           f'padding:{6*v}px {70*v}px {30*v}px;border:{12*v}px solid {col};border-radius:{10*v}px;color:{col};font-size:{fs}px;line-height:1.5;white-space:nowrap;mix-blend-mode:multiply">{P["text"]}</div>')
     body = one('#1d1d1d', 1) + one(RED, 2)
-    js = (f"tl.from('#s1,#s2',{{scale:2.2,opacity:0,duration:.22,ease:'power4.in'}},0.15)"
+    js = (f"gsap.set('#s1,#s2',{{xPercent:-50,yPercent:-50,rotation:{rot}}});"   # not in css: gsap froze the -50% before the font had loaded
+          f"tl.from('#s1,#s2',{{scale:2.2,opacity:0,duration:.22,ease:'power4.in'}},0.15)"
           f".fromTo('#s1',{{x:{-14*u},y:{8*u}}},{{x:0,y:0,duration:.35,ease:'power2.out'}},0.37)"
           f".fromTo('#s2',{{x:{12*u},y:{-6*u}}},{{x:0,y:0,duration:.35,ease:'power2.out'}},0.37)"
           f".to('#s1',{{opacity:0,duration:.2}},0.75).to('#root',{{opacity:0,duration:.35}},{D-0.35});")
@@ -266,7 +269,7 @@ elif a.tpl == 'board':
                   f'<div style="font-size:{62*u*k}px;color:{GOLD}">{nt}</div><div style="font-size:{46*u*k}px;line-height:1.5">{ns}</div>'
                   f'<div style="height:{8*u}px;width:60%;margin-top:{14*u}px;background:rgba(0,0,0,.12)"></div></div>')
     pts = ' '.join(f'{pos[i][0]*W},{pos[i][1]*H}' for i in range(n))
-    title = f'<div class="c" style="top:{H*.06}px;font-size:{64*u}px;color:{PAPER};background:rgba(0,0,0,.5);display:inline-block;left:50%;right:auto;transform:translateX(-50%);padding:{4*u}px {30*u}px {12*u}px">{P["title"]}</div>' if P.get('title') else ''
+    title = f'<div class="c tt" style="top:{H*.06}px;font-size:{64*u}px;color:{PAPER};background:rgba(0,0,0,.5);display:inline-block;left:50%;right:auto;transform:translateX(-50%);padding:{4*u}px {30*u}px {12*u}px">{P["title"]}</div>' if P.get('title') else ''
     css += f"#wall{{position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 50% 45%,#2c2a27,#0c0b0a)}}"
     body = (f'<div id="wall"></div><svg style="position:absolute;inset:0" width="{W}" height="{H}"><polyline id="str" points="{pts}" fill="none" stroke="{RED}" '
             f'stroke-width="{6*u}" stroke-linejoin="round"/></svg>{cards}{title}')
@@ -284,7 +287,7 @@ elif a.tpl == 'chart':
     body = (f'<div id="st"></div><svg style="position:absolute;inset:0" width="{W}" height="{H}"><polyline id="ln" points="{pts}" fill="none" stroke="#f2f0ea" '
             f'stroke-width="{8*u}" stroke-linejoin="miter" style="filter:drop-shadow(0 0 {14*u}px rgba(255,255,255,.6))"/></svg>'
             f'<div class="c o" id="lab" style="top:{H*.10}px;font-size:{90*u}px">{P.get("label","")}</div>'
-            f'<div class="o" id="val" style="position:absolute;left:{x1 - 40*u}px;top:{y0 - (y0-y1)*vals[-1]/mx - 200*u}px;font-size:{120*u}px;color:{GOLD};direction:ltr">{P.get("value","")}</div>')
+            f'<div class="o" id="val" style="position:absolute;right:{W - x1 - 200*u}px;top:{y0 - (y0-y1)*vals[-1]/mx - 200*u}px;font-size:{120*u}px;color:{GOLD};direction:ltr">{P.get("value","")}</div>')
     js = ("const s=document.getElementById('ln');let L=0;const P=s.points;for(let i=1;i<P.numberOfItems;i++){const a=P.getItem(i-1),b=P.getItem(i);L+=Math.hypot(b.x-a.x,b.y-a.y)}"
           "gsap.set(s,{strokeDasharray:L,strokeDashoffset:L});"
           f"tl.from('#lab',{{opacity:0,y:{30*u},duration:.4}},0.1).to(s,{{strokeDashoffset:0,duration:1.6,ease:'power2.inOut'}},0.3)"
@@ -300,7 +303,7 @@ html = f"""<!doctype html><html lang="ar" data-resolution="{'landscape' if W > H
 <script>const tl=gsap.timeline({{paused:true}});{js}window.__timelines["main"]=tl;tl.seek(0);</script></body></html>"""
 p = Path(tempfile.mkdtemp(prefix='mg_'))
 for f in ('hyperframes.json', 'package.json', 'meta.json'): shutil.copy(SKILL / 'assets' / 'hf-template' / f, p / f)
-(p / 'assets').mkdir(); shutil.copy(FONT, p / 'assets' / 'Amiri-Bold.ttf')
+(p / 'assets').mkdir(); [shutil.copy(v, p / 'assets' / v.name) for v in FACES.values()]
 if a.tpl == 'map' and P.get('bg'): shutil.copy(P['bg'], p / 'assets' / 'bg.jpg')
 if a.tpl == 'kinetic' and P.get('img'): shutil.copy(P['img'], p / 'assets' / 'obj.png')
 (p / 'index.html').write_text(html)

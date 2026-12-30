@@ -1,8 +1,9 @@
 """Evidence-board thumbnail, drawn from the episode's own drawings (no paid generation)."""
 import json, math, sys, numpy as np, cv2, skia
+from PIL import ImageFont
 W, H = 2560, 1440
 rng = np.random.default_rng(7)
-I = '../imgs/'; FONT = '/home/user/handraw-style/output/channel/fonts/Amiri-Bold.ttf'
+I = '../imgs/'; FONT = '/home/user/handraw-style/output/channel/fonts/thmanyah/thmanyahserifdisplay-Black.otf'   # published thumbnail: Amiri Bold at 345
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'thumb_board_v3.jpg'
 LINES = ['وين', 'الماسة', 'الزرقاء؟']
 
@@ -152,7 +153,7 @@ def brush(cx, cy, w, h, ang=-3, rgb=(242, 98, 22)):
 y = 430
 brush(W-110-301, 735, 860, 330)      # behind the middle word
 for t in LINES:
-    z = 345 if len(t) < 8 else 345*705/842      # a long word gets smaller so it stays off the pictures
+    z = min(300, 705/ImageFont.truetype(FONT, 1000).getlength(t)*1000)   # a long word gets smaller so it stays off the pictures
     text(t, W-101, y+10, z, skia.Color(0, 0, 0)); text(t, W-110, y, z, skia.Color(255, 255, 255)); y += 392
 o = surf.makeImageSnapshot().toarray(colorType=skia.kBGRA_8888_ColorType)[..., :3]
 cv2.imwrite(OUT, o, [cv2.IMWRITE_JPEG_QUALITY, 90]); cv2.imwrite('/tmp/claude-0/s/559041436204/scratchpad/prev.jpg', cv2.resize(o, (1280, 720), interpolation=cv2.INTER_AREA))
