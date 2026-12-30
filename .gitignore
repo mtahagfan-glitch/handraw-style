@@ -98,3 +98,6 @@ image_gen_config.json
 /scripts/generate_sc025_suspense.py
 logs/
 *.log
+
+# Fonts that may be used but not redistributed
+thmanyah*.otf

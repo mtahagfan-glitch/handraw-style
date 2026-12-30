@@ -45,7 +45,9 @@ Read before starting an episode; add to it after each one.
 - **Captions ahead of the voice**: estimating word times by letter count inside a sentence drifts by up to a second
   whenever the narrator pauses mid-sentence. shorts.py now takes Whisper's real word times (1:1 when the word counts
   match, otherwise mapped by character position and snapped to the nearest real onset).
-- **Amiri size**: libass fits ascent+descent into the point size, and Amiri's are tall, so its glyphs come out
+- **Thmanyah in libass**: ascent + descent = 1.25 em, so sizes are half of the Amiri ones (`K` in `shorts.py`). Use the `... Black` family
+  with Bold 0. Keep each caption on one line (`fit`): a wrapped one hits the brand line and libass throws it off the frame.
+- **Amiri size** (old episodes, `HBR_FONT=amiri`): libass fits ascent+descent into the point size, and Amiri's are tall, so its glyphs come out
   about 57% of a normal font. Captions are 330, title 270/200: do not "fix" them back down.
 
 - 2026-11 (سالفة في دقيقة ١–٥): owner asked for more of the characters' feelings in the script, with direct questions to

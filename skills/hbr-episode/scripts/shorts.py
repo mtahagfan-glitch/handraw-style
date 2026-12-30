@@ -15,12 +15,22 @@ A vertical body video (native 9:16 render) fills the frame; a landscape one sits
 """
 import json, subprocess, sys, os
 from pathlib import Path
+import brand_fonts as BF
 W, VID, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 SHORTS = json.load(open(sys.argv[4] if len(sys.argv) > 4 else 'shorts.json'))
 a = json.load(open(f'{W}/align.json')); cuts = [c / 25 for c in a['cuts']]; S = a['sentences']
-BRUSH = str(Path(__file__).resolve().parents[1] / 'assets' / 'brand' / 'brush_orange.png'); FONTS = str(Path(__file__).resolve().parents[1] / 'assets' / 'fonts'); os.makedirs(OUT, exist_ok=True)
-ORANGE = '1662F2'   # ASS is BGR: (242, 98, 22), the one channel colour (intro, thumbnail mark, shorts); text font: Amiri
+BRUSH = str(Path(__file__).resolve().parents[1] / 'assets' / 'brand' / 'brush_orange.png'); FONTS = str(BF.DIR); os.makedirs(OUT, exist_ok=True)
+ORANGE = '1662F2'   # ASS is BGR: (242, 98, 22), the one channel colour (intro, thumbnail mark, shorts); text font: Thmanyah (brand_fonts.py)
 END = 3.0
+# libass family names. Black is its own family, so no fake bold on top (B = 0). K scales the sizes below, set for Amiri, to the same visual size.
+SANS, DISP, B, K = ('Amiri', 'Amiri', -1, 1) if BF.OLD else ('thmanyah sans Black', 'thmanyah serif display Black', 0, .5)
+Y1, Y2, YC = (-20, 165, 1330) if BF.OLD else (45, 195, 1430)   # title line 1, line 2, caption top
+def fit(txt, fs, font, room=990):
+    """shrink tag for a line wider than the frame: a wrapped caption runs into the brand line and libass throws it off screen"""
+    if BF.OLD: return ''
+    from PIL import ImageFont
+    w = ImageFont.truetype(str(font), 1000).getlength(txt) / 1000 * fs / 1.25   # Thmanyah: ascent + descent = 1.25 em
+    return fr'{{\fs{fs * room / w:.0f}}}' if w > room else ''
 wh = subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','csv=p=0',VID]).decode().split(',')
 VERT = int(wh[1]) > int(wh[0])
 def ts(t):
@@ -56,10 +66,13 @@ def karaoke(sent, t0, t1):
     ws = words(sent, t0, t1); ev_ = []; i = 0
     while i < len(ws):
         k = 3 if len(ws) - i not in (4,) else 2
+        if k == 3 and not BF.OLD:   # three long words would have to shrink a lot: show two, so caption size stays even
+            m = fit(' '.join(g[0] for g in ws[i:i + 3]), 330 * K, BF.SCREEN_BLACK)
+            if m and int(m[4:-1]) < 330 * K * .85: k = 2
         grp = ws[i:i + k]
         for j, (_, a_, b_) in enumerate(grp):
             txt = ' '.join(('{\\c&H00' + ORANGE + '&}' + g[0] + r'{\c&H00FFFFFF&}') if jj == j else g[0] for jj, g in enumerate(grp))
-            ev_.append((txt, a_, b_))
+            ev_.append((fit(' '.join(g[0] for g in grp), 330 * K, BF.SCREEN_BLACK) + txt, a_, b_))
         i += k
     return ev_
 def chunks(sent, t0, t1):
@@ -76,22 +89,23 @@ for n, sh in enumerate(SHORTS, 1):
     # Encoding -1 below = auto RTL base direction: without it libass orders colour-tagged Arabic words left-to-right
     L = ["[Script Info]", "ScriptType: v4.00+", "PlayResX: 1080", "PlayResY: 1920", "WrapStyle: 0", "", "[V4+ Styles]",
          "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-         "Style: Title,Amiri,270,&H00FFFFFF,&H0,&H00000000,&H0,-1,0,0,0,100,100,0,0,1,6,0,8,60,60,150,-1",
-         "Style: Cap,Amiri,330,&H00FFFFFF,&H0,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,8,3,8,40,40,1330,-1",
-         "Style: Brand,Amiri,120,&H00FFFFFF,&H0,&H00141414,&H0,-1,0,0,0,100,100,0,0,1,2,0,2,60,60,120,-1",   # white text on the orange brush stroke, as in the intro
-         "Style: End,Amiri,220,&H00FFFFFF,&H0,&H00000000,&H0,-1,0,0,0,100,100,0,0,1,7,0,5,60,60,0,-1",
+         f"Style: Title,{DISP},{270*K:.0f},&H00FFFFFF,&H0,&H00000000,&H0,{B},0,0,0,100,100,0,0,1,6,0,8,60,60,150,-1",
+         f"Style: Cap,{SANS},{330*K:.0f},&H00FFFFFF,&H0,&H00000000,&H64000000,{B},0,0,0,100,100,0,0,1,8,3,8,40,40,{YC},-1",
+         f"Style: Brand,{DISP},{120*K:.0f},&H00FFFFFF,&H0,&H00141414,&H0,{B},0,0,0,100,100,0,0,1,2,0,2,60,60,{120 if BF.OLD else 138},-1",   # white text on the orange brush stroke, as in the intro
+         f"Style: End,{DISP},{220*K:.0f},&H00FFFFFF,&H0,&H00000000,&H0,{B},0,0,0,100,100,0,0,1,7,0,5,60,60,0,-1",
          "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
     ev = lambda st, a_, b_, t: L.append(f"Dialogue: 0,{ts(a_)},{ts(b_)},{st},,0,0,0,,{t}")
-    # libass fits ascent+descent into Fontsize and Amiri's are tall, so its glyphs come out ~57% of a normal font: sizes are big on purpose: place the two title lines by hand
+    # libass fits ascent+descent into Fontsize and Amiri's are tall (glyphs ~57% of a normal font), so the base sizes are big and K halves them for Thmanyah; place the two title lines by hand
     for j, line in enumerate(sh['title'].split('|')[:2]):
-        ev('Title', 0, dur, (r'{\an8\pos(540,-20)\c&H' + ORANGE + '&}' if j == 0 else r'{\an8\pos(540,165)\fs200}') + line)
+        ev('Title', 0, dur, (fr'{{\an8\pos(540,{Y1})\c&H' + ORANGE + '&}' if j == 0 else fr'{{\an8\pos(540,{Y2})\fs{200*K:.0f}}}') + fit(line, (270, 200)[j] * K, BF.TITLE) + line)
     ev('Brand', 0, dur, 'حبر وسالفة')
     for x in S:
         if sh['first'] - 1 <= x['scene'] <= sh['last'] - 1:
             for txt, t0, t1 in karaoke(x['text'], x['start'] - s0, x['end'] - s0):
                 if t1 > 0 and t0 < dur: ev('Cap', max(0, t0), min(dur, t1), txt)
     acc = os.environ.get('HBR_ACCENT', '#e61e1e').lstrip('#'); acc = '&H' + acc[4:6] + acc[2:4] + acc[0:2] + '&'   # ASS is BGR
-    if not LOOP: ev('End', dur, dur + END, sh.get('end', '') + r'\N{\c' + acc + r'}القصة كاملة في القناة\N{\c&H' + ORANGE + r'&\fs150}حبر وسالفة')
+    gap = '' if BF.OLD else r'{\fs34}\h\N{\r}'   # air between the end-card lines
+    if not LOOP: ev('End', dur, dur + END, fit(sh.get('end', ''), 220 * K, BF.TITLE) + sh.get('end', '') + r'\N' + gap + r'{\c' + acc + r'}القصة كاملة في القناة\N' + gap + r'{\c&H' + ORANGE + fr'&\fs{150*K:.0f}}}حبر وسالفة')
     ass = f'{OUT}/short{n}.ass'; open(ass, 'w').write('\n'.join(L) + '\n')
     # channel brand: orange brush stroke behind «حبر وسالفة» at the bottom (input after the opener)
     bi = 2 if sh.get('opener') else 1
