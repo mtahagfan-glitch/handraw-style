@@ -137,6 +137,26 @@ def move_params(name, sub, k):
     cy = [safe(c, zz, sm, f) for c, zz in zip(cy, z)]
     return dict(cx=[round(v, 4) for v in cx], cy=[round(v, 4) for v in cy], zoom=z, sx=sx, sy=sy, focus=f)
 
+def protect(q, kind, k):
+    """episode.json "keep": {"30": {"box": [x0, y0, x1, y1], "face": [x, y]}} (0-1 of the drawing): the box (heads, the thing the
+    sentence names) never leaves the frame on a wide move, and a punch-in centres on "face". Depth alone finds the nearest
+    thing, often a waist or a table, and cuts heads off."""
+    sm = max(abs(v) for v in q["sx"] + q["sy"]); f = q["focus"]
+    if kind.startswith("detail") and "face" in k:
+        for ax, c in zip(("cx", "cy"), k["face"]):
+            d = .012 if ax == "cx" else 0
+            q[ax] = [round(safe(c + e, z, sm, f), 4) for e, z in zip((-d, d), q["zoom"])]
+        return
+    x0, y0, x1, y1 = k["box"]; m = 0.02
+    zmax = max(1.06, min(1 / (x1 - x0 + 2 * m), 1 / (y1 - y0 + 2 * m)))
+    q["zoom"] = [round(min(z, zmax), 4) for z in q["zoom"]]
+    for ax, a, b in (("cx", x0, x1), ("cy", y0, y1)):
+        out = []
+        for c, z in zip(q[ax], q["zoom"]):
+            lo, hi = b + m - .5 / z, a - m + .5 / z            # window must reach past b and start before a
+            out.append(round(safe(min(max(c, lo), hi) if lo <= hi else (a + b) / 2, z, sm, f), 4))
+        q[ax] = out
+
 def same_word(a, b):
     """script word vs Whisper word, tolerant of spelling (same rule as compose.py)"""
     a, b = norm(a), norm(b)
@@ -196,6 +216,8 @@ def plan():
     #   {"shot": "s35_1", "img": "12", "end": 3.5, "cx": [.58, .57], "cy": [.46, .45], "zoom": [1.25, 1.32]}
     # "img" shows another plate, "end" moves the cut to that second of the scene. Delete video/NN.mp4, plan, render again.
     epj = json.load(open(ROOT / "episode.json")) if (ROOT / "episode.json").exists() else {}
+    for s in shots:
+        if s["plate"] in epj.get("keep", {}): protect(s["params"], s["kind"], epj["keep"][s["plate"]])
     byid = {s["id"]: s for s in shots}
     for m in epj.get("moves", []):
         s = byid[m["shot"]]; q = s["params"]

@@ -107,6 +107,10 @@ Put it together per scene: `WORK=$PWD/parallax_real python3 "$SK/scripts/compose
 (`episode.json` "motion": scene, file, at, len) and lays the graphics ("graphics", files from `mg.py` in `mg/`),
 writing `video_comp/`; assemble with `VDIR=video_comp`.
 
+**Protect heads**: list a `"keep"` box (and a `"face"` point) per drawing in `episode.json` (see `protect` in `pipeline.py`); then `plan` and
+`python3 "$SK/scripts/preview_shots.py" <work>` shows the start and end crop of every shot in seconds, before any render. It works before the
+recording too: `python3 "$SK/scripts/rehearse.py"` writes an estimated `rehearsal/align.json`, so crops, word anchors, music and SFX are all checked early.
+
 ## 4. Sound
 
 `W=parallax_real python3 "$SK/scripts/mix.py"` → `parallax_real/final_audio.wav`:
