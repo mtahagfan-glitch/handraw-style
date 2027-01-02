@@ -52,8 +52,9 @@ for s in range(first, last + 1):
                                       '-of', 'csv=p=0', str(base)]).decode().strip().split(',')[:2]   # vertical shorts are 1080x1920
     mot = [m for m in M if m['scene'] == s and Path(m['file']).exists()]
     gr = [(k, g) for k, g in enumerate(G) if g['scene'] == s]
+    out.unlink(missing_ok=True)   # may be a hard link to the render from an earlier run: writing into it would destroy the render
     if not mot and not gr:
-        os.link(base, out) if not out.exists() else None; continue
+        os.link(base, out); continue
     inp = ['-i', str(base)]; f = '[0:v]setpts=PTS-STARTPTS,format=yuv420p'
     if any(g['tpl'] == 'cctv' for _, g in gr): f += ',hue=s=0.35,noise=alls=10:allf=t'
     f += '[v0];'; cur = 'v0'; i = 1
